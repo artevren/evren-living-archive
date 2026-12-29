@@ -17,7 +17,15 @@ const currentTime=()=>new Date().toLocaleString('es-GT',{dateStyle:'long',timeSt
 const coll=slug=>projects.find(p=>p.slug===slug)||projects[0];
 const validHttp=s=>{try{const u=new URL(s);return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}};
 let supabase=null,activities=[],selected='naryu',current='home',authUser=null,editing=null,selectedRecord=null,requestToken=0,catalogMode='catalog';
-function initClient(){if(window.supabase?.createClient){supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);} }
+function initClient(){
+  try {
+    if (window.supabase?.createClient) supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+    else console.warn('Biblioteca: librería Supabase no disponible; se mostrará la interfaz sin datos.');
+  } catch (error) {
+    console.error('Biblioteca: no se pudo iniciar la conexión a Supabase.', error);
+    supabase=null;
+  }
+}
 function getProjectRecords(slug,includeDrafts=false){return activities.filter(r=>r.collection_slug===slug&&(includeDrafts||r.is_published));}
 function metrics(slug){const r=getProjectRecords(slug);return {books:r.length,points:r.reduce((n,x)=>n+(Number(x.points)||0),0),words:r.reduce((n,x)=>n+(Number(x.word_count)||0),0)};}
 function setTheme(slug){let p=coll(slug);document.documentElement.style.setProperty('--active',p.color);document.documentElement.style.setProperty('--active-ink',p.ink)}
@@ -106,6 +114,24 @@ function installHandlers(){
   $('login-form').onsubmit=login;$('logout-btn').onclick=logout;$('activity-form').onsubmit=saveRecord;$('clear-form').onclick=cleanForm;$('delete-activity').onclick=deleteRecord;
   window.addEventListener('popstate',()=>{const params=new URLSearchParams(window.location.search),slug=params.get('coleccion');if(projects.some(p=>p.slug===slug)){selected=slug;setView('collection',{writeHistory:false})}else if(params.get('administrador')==='1')setView('admin',{writeHistory:false});else setView('home',{writeHistory:false});buildShelf()});
 }
-async function boot(){initClient();const collage=new Image();collage.onload=()=>{document.querySelector('.hero-photo')?.classList.add('has-image')};collage.src='assets/collage-principal.webp';
-  installHandlers();cleanForm();const p=new URLSearchParams(location.search),slug=p.get('coleccion');if(projects.some(x=>x.slug===slug)){selected=slug;setView('collection',{writeHistory:false})}else if(p.get('administrador')==='1')setView('admin',{writeHistory:false});else setView('home',{writeHistory:false});buildShelf();showPreview(selected);await checkSession();}
-boot();
+async function boot(){
+  // First paint is entirely local and independent of Supabase/CDN availability.
+  buildShelf();
+  showPreview(selected);
+  const collage=new Image();
+  collage.onload=()=>{document.querySelector('.hero-photo')?.classList.add('has-image')};
+  collage.src='assets/collage-principal.webp';
+  installHandlers();
+  cleanForm();
+  const p=new URLSearchParams(location.search),slug=p.get('coleccion');
+  if(projects.some(x=>x.slug===slug)) {selected=slug;setView('collection',{writeHistory:false})}
+  else if(p.get('administrador')==='1') setView('admin',{writeHistory:false});
+  else setView('home',{writeHistory:false});
+  buildShelf();
+  initClient();
+  try {await checkSession()} catch(error) {
+    console.error('Biblioteca: fallo al consultar Supabase. Los libros siguen disponibles.',error);
+    showConnectivityWarning();
+  }
+}
+boot().catch(error=>console.error('Biblioteca: error de inicio',error));

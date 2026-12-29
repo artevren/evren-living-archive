@@ -38,7 +38,12 @@
         <div class="library-heading"><span>EXPLORAR EL ARCHIVO</span><span>CUATRO COLECCIONES · EDICIÓN PERSONAL</span></div>
         <section class="shelf-stage" aria-label="Estantería de cuatro libros">
           <div class="shelf-intro"><p>Selecciona un libro para explorar su universo.</p><span>001 / 004</span></div>
-          <div class="shelf" id="bookshelf"></div>
+          <div class="shelf" id="bookshelf">
+            <button class="spine selected" type="button" style="--spine:#622631;--type:#fff9ef;--gilt:#d7b9a4" data-slug="naryu" aria-label="Seleccionar NARYU" aria-pressed="true"><span class="spine-number">I</span><span class="spine-title">NARYU</span><span class="spine-signet">✧</span></button>
+            <button class="spine " type="button" style="--spine:#23392e;--type:#ebddb8;--gilt:#c5a976" data-slug="hung-mun" aria-label="Seleccionar HUNG MUN" aria-pressed="false"><span class="spine-number">II</span><span class="spine-title">HUNG MUN</span><span class="spine-signet">✧</span></button>
+            <button class="spine " type="button" style="--spine:#344137;--type:#f3efe0;--gilt:#9fae98" data-slug="forma-fracta" aria-label="Seleccionar FORMA FRACTA" aria-pressed="false"><span class="spine-number">III</span><span class="spine-title">FORMA FRACTA</span><span class="spine-signet">✧</span></button>
+            <button class="spine " type="button" style="--spine:#dbaab0;--type:#5b3439;--gilt:#80585b" data-slug="lost-in-translation" aria-label="Seleccionar LOST IN TRANSLATION" aria-pressed="false"><span class="spine-number">IV</span><span class="spine-title">LOST IN TRANSLATION</span><span class="spine-signet">✧</span></button>
+          </div>
           <div class="wood-shelf" aria-hidden="true"></div>
           <p class="shelf-caption">Los libros se desplazan al seleccionarlos. Puedes escoger cualquiera de las cuatro colecciones.</p>
         </section>
@@ -50,8 +55,8 @@
           <div class="preview-text">
             <p class="overline" id="preview-counter">COLECCIÓN Nº 001</p>
             <h2 id="preview-title">Naryu</h2>
-            <p id="preview-desc"></p>
-            <dl class="mini-stats"><div><dt>ESCRITOS</dt><dd id="preview-books">—</dd></div><div><dt>PUNTOS</dt><dd id="preview-points">—</dd></div></dl>
+            <p id="preview-desc">En Naryu, Evren construye su vida entre las calles de Jongno, el voluntariado como bombera, sus encuentros cotidianos y una ciudad cuyos contrastes transforman cada capítulo de su propia historia.</p>
+            <dl class="mini-stats"><div><dt>ESCRITOS</dt><dd id="preview-books">0</dd></div><div><dt>PUNTOS</dt><dd id="preview-points">0</dd></div></dl>
             <button id="open-book" class="primary-action" type="button">Abrir colección <span aria-hidden="true">↗</span></button>
           </div>
         </section>
@@ -126,6 +131,6 @@
   <dialog id="record-modal" class="record-modal"><div class="modal-head"><div><p class="overline" id="modal-category"></p><h2 id="modal-title"></h2></div><button type="button" class="icon-button" id="close-modal" aria-label="Cerrar">×</button></div><div id="modal-details" class="detail-grid"></div><div class="modal-actions"><a id="modal-original" target="_blank" rel="noopener noreferrer" class="primary-action" hidden>Leer escrito ↗</a><button id="print-record" type="button" class="small-action">Imprimir ficha ↗</button></div></dialog>
   <div id="print-area" aria-hidden="true"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=20261228-fix1" defer></script>
 </body>
 </html>
