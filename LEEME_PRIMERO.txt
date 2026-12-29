@@ -1,0 +1,70 @@
+A LIVING ARCHIVE: EVREN
+Biblioteca Personal · Versión funcional inicial
+
+ESTE ARCHIVO NO ES UNA MAQUETA ESTÁTICA.
+La web usa Supabase para leer actividades publicadas y para registrar, editar o eliminar
+actividades mediante una cuenta autenticada con permisos de administración.
+
+QUÉ CONTIENE
+- Página principal editorial, con cuatro lomos interactivos hechos con HTML y CSS.
+- Portadas originales de Naryu, Hung Mun, Forma Fracta y Lost in Translation.
+- Cuatro descripciones aprobadas.
+- Página pública por colección con Catálogo / Cronología de actividades y filtros.
+- Enlaces directos (?coleccion=naryu, etc.).
+- Pestaña Administrador (requiere correo y contraseña del usuario de Supabase Auth).
+- Formulario de alta, edición, eliminación, borradores y publicación.
+- Fichas individuales e inventario imprimibles sobre sus respectivos membretes.
+
+QUÉ NO INCLUYE AÚN
+- El collage principal. El espacio está reservado. Cuando tengas el archivo,
+  colócalo en la carpeta assets con el nombre EXACTO collage-principal.webp.
+- Los seis registros de Naryu todavía no están en tu base de datos real;
+  se incorporarán cuando los registres desde Administrador (o con SQL opcional).
+- No incluye hitos narrativos. La "Cronología de actividades" es un historial
+  de escritos ordenados por fecha, sin eventos ni hitos narrativos adicionales.
+
+SIGUIENTE PASO: PUBLICAR EN GITHUB PAGES
+1. Entra a https://github.com/new
+2. Nombre de repositorio: evren-living-archive
+3. Elige PUBLIC (GitHub Pages gratuito funciona en repositorios públicos).
+4. NO marques "Add a README" si quieres mantenerlo sencillo.
+5. Pulsa "Create repository".
+6. En la página del nuevo repo: "uploading an existing file" o "Add file" -> "Upload files".
+7. Descomprime este archivo ZIP en tu computadora.
+8. Sube a la RAÍZ del repositorio: index.html, app.js, styles.css,
+   LEEME_PRIMERO.txt y TODA la carpeta assets con sus archivos dentro.
+9. Haz clic en "Commit changes".
+10. Settings -> Pages -> Build and deployment: "Deploy from a branch"
+    Branch "main" y carpeta "/ (root)" -> Save.
+11. Una vez publicada, la dirección prevista será:
+    https://artevren.github.io/evren-living-archive/
+    (si el usuario de GitHub sigue siendo artevren y el repositorio tiene ese nombre).
+12. Enlace directo a Naryu:
+    https://artevren.github.io/evren-living-archive/?coleccion=naryu
+
+ADMINISTRACIÓN
+- Haz clic en "Administrador" en la barra de navegación.
+- Inicia sesión con el usuario que creaste en Supabase > Authentication > Users.
+- Este ingreso utiliza contraseña de USUARIO, NO la contraseña de PostgreSQL.
+- Solo el usuario cuyo UID se configuró en las políticas SQL tiene permisos.
+- Si la cuenta creada en Authentication no tiene una contraseña que conozcas,
+  establece una contraseña de ese usuario en Supabase antes de intentar iniciar sesión.
+- Si guardas un escrito sin marcar "Publicar en la biblioteca", será borrador.
+- Si marcas "Publicar", aparecerá en la vista pública inmediatamente.
+
+SEGURIDAD
+- app.js contiene exclusivamente Project URL, UID y la Publishable Key de Supabase,
+  que están diseñados para exposición pública. Nunca coloques secretos en el sitio.
+- Supabase Row Level Security (RLS) es quien permite o deniega las operaciones.
+- La web NO implementa registro de cuentas públicas.
+- Si la cuenta administradora cambia, hay que modificar las políticas RLS y la
+  constante ADMIN_UID del archivo app.js para que coincidan.
+
+LÍMITES DE ESTA VERSIÓN
+- El sitio se conecta al servicio externo Supabase. Requiere Internet.
+- No ha sido probado en vivo contra tu base de datos desde este entorno.
+  Recomendamos probar un registro en borrador y otro publicado al instalarlo.
+- La impresión es una primera implementación; verifica vista previa de impresión
+  y activa la opción de imprimir gráficos si el navegador lo solicita.
+
+FIN

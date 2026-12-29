@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#eae9e7">
+  <meta name="description" content="Biblioteca Personal de Evren Seonwoo. Archivo de escritos según proyectos de ficción y rol.">
+  <title>Biblioteca Personal · Evren Seonwoo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="site-wrap">
+    <header class="site-header">
+      <button class="wordmark" id="home-btn" type="button" aria-label="Ir a la biblioteca">EVREN <span>SEONWOO</span></button>
+      <div class="top-rule" aria-hidden="true"></div>
+      <nav aria-label="Navegación principal">
+        <button id="nav-library" class="nav-link" type="button">Biblioteca</button>
+        <button id="nav-admin" class="nav-link" type="button"><span aria-hidden="true">◇</span> Administrador</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="home-view" class="home-view">
+        <div class="home-intro">
+          <p class="overline">A Living Archive: Evren</p>
+          <div class="intro-grid">
+            <div>
+              <h1>BIBLIOTECA<br>PERSONAL<span class="period">.</span></h1>
+              <p class="subline">COLECCIÓN DE ESCRITOS SEGÚN PROYECTOS</p>
+            </div>
+            <div class="hero-photo" role="img" aria-label="Espacio reservado para el collage personal de Evren">
+              <span class="hero-photo-label">ARCHIVO DE EXISTENCIAS <i>001–004</i></span>
+              <span class="hero-outline">E</span>
+              <small>Tu collage principal irá aquí.</small>
+            </div>
+          </div>
+        </div>
+        <div class="library-heading"><span>EXPLORAR EL ARCHIVO</span><span>CUATRO COLECCIONES · EDICIÓN PERSONAL</span></div>
+        <section class="shelf-stage" aria-label="Estantería de cuatro libros">
+          <div class="shelf-intro"><p>Selecciona un libro para explorar su universo.</p><span>001 / 004</span></div>
+          <div class="shelf" id="bookshelf"></div>
+          <div class="wood-shelf" aria-hidden="true"></div>
+          <p class="shelf-caption">Los libros se desplazan al seleccionarlos. Puedes escoger cualquiera de las cuatro colecciones.</p>
+        </section>
+        <section class="preview" id="book-preview" aria-live="polite">
+          <div class="preview-visual">
+            <p class="preview-overline" id="preview-label">VOL. 001 / NARYU</p>
+            <img id="preview-banner" src="assets/banner-naryu.webp" alt="Portada de Naryu">
+          </div>
+          <div class="preview-text">
+            <p class="overline" id="preview-counter">COLECCIÓN Nº 001</p>
+            <h2 id="preview-title">Naryu</h2>
+            <p id="preview-desc"></p>
+            <dl class="mini-stats"><div><dt>ESCRITOS</dt><dd id="preview-books">—</dd></div><div><dt>PUNTOS</dt><dd id="preview-points">—</dd></div></dl>
+            <button id="open-book" class="primary-action" type="button">Abrir colección <span aria-hidden="true">↗</span></button>
+          </div>
+        </section>
+      </section>
+
+      <section id="collection-view" hidden class="collection-view">
+        <button class="back-link" id="back-library" type="button">← Volver a la biblioteca</button>
+        <div class="collection-hero" id="collection-hero">
+          <div class="hero-shade">
+            <p id="collection-code">COLECCIÓN 001</p>
+            <h1 id="collection-title">NARYU</h1>
+            <p>EVREN SEONWOO · PERSONAL LIBRARY</p>
+          </div>
+        </div>
+        <section class="collection-body">
+          <div class="collection-summary">
+            <div><p class="overline">SOBRE ESTA COLECCIÓN</p><p id="collection-description"></p></div>
+            <div class="metric-row"><div><strong id="total-books">0</strong><span>ESCRITOS</span></div><div><strong id="total-points">0</strong><span>PUNTOS</span></div><div><strong id="total-words">0</strong><span>PALABRAS REGISTRADAS</span></div></div>
+          </div>
+          <div class="catalog-heading"><div><p class="overline">INVENTARIO GENERAL</p><h2>Catálogo de actividades</h2></div><button type="button" id="print-collection" class="small-action">Imprimir catálogo ↗</button></div>
+          <div class="catalog-view-switch" role="group" aria-label="Modo de consulta"><button id="show-catalog" type="button" class="selected">Catálogo</button><button id="show-chronology" type="button">Cronología de actividades</button></div>
+          <div class="catalog-filters"><label class="search-box"><span class="sr-only">Buscar escritos</span><input type="search" id="search-records" placeholder="Buscar título, autor o registro…"></label><select id="filter-category" aria-label="Filtrar por clasificación"><option>Todas</option></select><select id="sort-records" aria-label="Ordenar actividades"><option value="desc">Más recientes</option><option value="asc">Más antiguas</option></select></div>
+          <div id="catalog-list" class="catalog-list" aria-live="polite"></div>
+          <p id="catalog-message" class="catalog-message" hidden></p>
+          <section class="collection-bottom"><h3>Enlace directo a esta colección</h3><p>Comparte esta dirección con los administradores de tu proyecto. Podrán consultar la ficha sin iniciar sesión.</p><div class="share-row"><input id="direct-link" aria-label="Enlace directo" readonly><button id="copy-link" type="button" class="small-action">Copiar</button></div></section>
+        </section>
+      </section>
+
+      <section id="admin-view" hidden class="admin-view">
+        <button id="admin-back" class="back-link" type="button">← Volver a la biblioteca</button>
+        <p class="overline">ACCESO RESERVADO</p>
+        <h1>ADMINISTRADOR<span class="period">.</span></h1>
+        <p class="admin-lede">El catálogo es público. La edición de actividades está reservada a Evren.</p>
+        <form id="login-form" class="auth-panel">
+          <label>Correo de administración<input id="login-email" type="email" autocomplete="username" required placeholder="correo@ejemplo.com"></label>
+          <label>Contraseña<input id="login-password" type="password" autocomplete="current-password" required placeholder="Tu contraseña privada"></label>
+          <button class="primary-action" id="login-button" type="submit">Ingresar al archivo →</button>
+          <p class="form-status" id="login-status" role="status"></p>
+        </form>
+        <div id="admin-dashboard" hidden>
+          <div class="admin-toolbar"><p id="admin-welcome">SESIÓN DE ADMINISTRACIÓN ACTIVA</p><button id="logout-btn" class="small-action" type="button">Cerrar sesión</button></div>
+          <div class="editor-panel"><div class="editor-heading"><h2 id="edit-form-title">Registrar nueva actividad</h2><button id="clear-form" class="small-action" type="button">Nuevo registro</button></div>
+            <form id="activity-form">
+              <div class="form-grid">
+                <label>Proyecto / Colección<select id="f-project" required><option value="naryu">Naryu</option><option value="hung-mun">Hung Mun</option><option value="forma-fracta">Forma Fracta</option><option value="lost-in-translation">Lost in Translation</option></select></label>
+                <label>Clasificación<select id="f-category" required><option>Inicial</option><option>Semanal</option><option>Extra</option><option>Update</option><option>Prensa</option><option>Otra</option></select></label>
+                <label class="wide">Título del escrito<input id="f-title" maxlength="250" required></label>
+                <label>Autor(es)<input id="f-authors" value="Evren Seonwoo" required></label>
+                <label>Colaboradores (opcional)<input id="f-collaborators"></label>
+                <label>Fecha de la actividad<input id="f-date" type="date" required></label>
+                <label>Número de registro<input id="f-code" placeholder="#N_00"></label>
+                <label>Modalidad<select id="f-modality"><option>Individual</option><option>Dúo</option><option>Grupal</option></select></label>
+                <label>Puntos<input id="f-points" type="number" min="0" value="0" required></label>
+                <label>Número de palabras<input id="f-words" type="number" min="0" placeholder="Dejar vacío si no se sabe"></label>
+                <label class="wide">Enlace al escrito<input id="f-url" type="url" placeholder="https://..."></label>
+                <label>Hashtag / HT<input id="f-hashtag"></label>
+                <label>Compartido en el grupo<select id="f-shared"><option>Pendiente</option><option>Sí</option><option>No</option></select></label>
+                <label class="wide">Notas internas (opcional)<textarea id="f-notes" rows="3"></textarea></label>
+              </div>
+              <label class="publish-toggle"><input id="f-published" type="checkbox"><span><strong>Publicar en la biblioteca</strong><small>Si lo dejas desmarcado, se guarda como borrador privado.</small></span></label>
+              <div class="form-actions"><button id="save-activity" type="submit" class="primary-action">Guardar actividad →</button><button id="delete-activity" type="button" class="danger-action" hidden>Eliminar registro</button></div>
+              <p class="form-status" id="form-status" role="status"></p>
+            </form>
+          </div>
+          <div class="managed-list"><h2>Actividades registradas</h2><p>Selecciona un registro para editarlo o eliminarlo.</p><div id="admin-records"></div></div>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer"><span>© EVREN SEONWOO · PERSONAL LIBRARY</span><span>UN ARCHIVO DE FICCIÓN Y ROLEPLAY</span></footer>
+  </div>
+
+  <dialog id="record-modal" class="record-modal"><div class="modal-head"><div><p class="overline" id="modal-category"></p><h2 id="modal-title"></h2></div><button type="button" class="icon-button" id="close-modal" aria-label="Cerrar">×</button></div><div id="modal-details" class="detail-grid"></div><div class="modal-actions"><a id="modal-original" target="_blank" rel="noopener noreferrer" class="primary-action" hidden>Leer escrito ↗</a><button id="print-record" type="button" class="small-action">Imprimir ficha ↗</button></div></dialog>
+  <div id="print-area" aria-hidden="true"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
