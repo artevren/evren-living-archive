@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#eeece9">
   <meta name="description" content="A Living Archive: Evren · Biblioteca personal y archivo de escritos en colecciones narrativas">
   <title>Biblioteca Personal · Evren Seonwoo</title>
-  <link rel="stylesheet" href="./styles.css?v=4.0.0-colecciones-excel">
+  <link rel="stylesheet" href="./styles.css?v=6.0.0-periodos-automaticos">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
-  <script src="./app.js?v=4.0.0-colecciones-excel" defer></script>
+  <script src="./app.js?v=6.0.0-periodos-automaticos" defer></script>
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -36,6 +36,7 @@
             <h1 id="home-title">Naryu</h1>
             <div class="accent-rule" id="home-accent"></div>
             <p id="home-description" class="selection-description">En Naryu, Evren construye su vida entre las calles de Jongno, el voluntariado como bombera, sus encuentros cotidianos y una ciudad cuyos contrastes transforman cada capítulo de su propia historia.</p>
+            <p id="home-period" class="home-period-label" aria-live="polite">Período vigente</p>
             <div id="home-stats" class="selection-stats">
               <div><span>ESCRITOS</span><strong id="stat-writings">—</strong></div>
               <div><span>PUNTOS</span><strong id="stat-points">—</strong></div>
@@ -46,10 +47,12 @@
           <div class="shelf-area">
             <div class="shelf-top"><span>SELECCIONA UN LIBRO</span><span id="selected-index">001 / 004</span></div>
             <div class="spine-row" role="group" aria-label="Colecciones">
-              <button type="button" class="spine-button is-active" data-collection="naryu" aria-label="Seleccionar Naryu" aria-pressed="true"><img src="assets/lomos/naryu.png" alt="Lomo borgoña de Naryu" loading="eager"></button>
-              <button type="button" class="spine-button" data-collection="hung-mun" aria-label="Seleccionar Hung Mun" aria-pressed="false"><img src="assets/lomos/hung-mun.png" alt="Lomo verde jade de Hung Mun" loading="eager"></button>
-              <button type="button" class="spine-button" data-collection="forma-fracta" aria-label="Seleccionar Forma Fracta" aria-pressed="false"><img src="assets/lomos/forma-fracta.png" alt="Lomo circense verde de Forma Fracta" loading="eager"></button>
-              <button type="button" class="spine-button" data-collection="lost-in-translation" aria-label="Seleccionar Lost in Translation" aria-pressed="false"><img src="assets/lomos/lost-in-translation.png" alt="Lomo rosa con gatos de Lost in Translation" loading="eager"></button>
+              <div class="spine-line" role="presentation">
+                <button type="button" class="spine-button is-active" data-collection="naryu" aria-label="Seleccionar Naryu" aria-pressed="true"><img src="assets/lomos/naryu.png" alt="Lomo borgoña de Naryu" loading="eager"></button>
+                <button type="button" class="spine-button" data-collection="hung-mun" aria-label="Seleccionar Hung Mun" aria-pressed="false"><img src="assets/lomos/hung-mun.png" alt="Lomo verde jade de Hung Mun" loading="eager"></button>
+                <button type="button" class="spine-button" data-collection="forma-fracta" aria-label="Seleccionar Forma Fracta" aria-pressed="false"><img src="assets/lomos/forma-fracta.png" alt="Lomo circense verde de Forma Fracta" loading="eager"></button>
+                <button type="button" class="spine-button" data-collection="lost-in-translation" aria-label="Seleccionar Lost in Translation" aria-pressed="false"><img src="assets/lomos/lost-in-translation.png" alt="Lomo rosa con gatos de Lost in Translation" loading="eager"></button>
+              </div>
             </div>
             <div class="shelf-board" aria-hidden="true"></div>
             <p class="shelf-caption">Selecciona un libro para descubrir su colección</p>
@@ -63,10 +66,15 @@
           <div class="collection-banner-overlay"><span id="collection-overline">COLECCIÓN N.º 001 · PERSONAL LIBRARY</span><h1 id="collection-title">Naryu</h1></div>
         </div>
         <p class="collection-description" id="collection-description"></p>
-        <section class="collection-metrics" aria-label="Estadísticas de colección">
-          <div><span>ESCRITOS</span><strong id="collection-count">0</strong></div>
-          <div><span>PUNTOS ACUMULADOS</span><strong id="collection-points">0</strong></div>
-          <div><span>PALABRAS REGISTRADAS</span><strong id="collection-words">0</strong></div>
+        <div class="collection-period-control">
+          <label for="collection-period">PERÍODO DE EVALUACIÓN</label>
+          <select id="collection-period" aria-label="Período del catálogo y la cronología"></select>
+          <span id="collection-period-label" class="period-cadence">MENSUAL</span>
+        </div>
+        <section class="collection-metrics" aria-label="Estadísticas del período seleccionado">
+          <div><span>ESCRITOS DEL PERÍODO</span><strong id="collection-count">0</strong></div>
+          <div><span>PUNTOS DEL PERÍODO</span><strong id="collection-points">0</strong></div>
+          <div><span>PALABRAS DEL PERÍODO</span><strong id="collection-words">0</strong></div>
         </section>
         <div class="collection-toolbar">
           <div class="toolbar-heading"><span class="eyebrow">ARCHIVO DE ACTIVIDADES</span><h2 id="section-title">Catálogo</h2></div>
@@ -77,14 +85,13 @@
         </div>
         <section class="activity-panel" id="view-catalogo" role="tabpanel">
           <div class="filter-row">
-            <label>MES <select id="catalog-month" aria-label="Mes del catálogo"></select></label>
             <label>CLASIFICACIÓN <select id="catalog-category" aria-label="Clasificación"><option value="Todas">Todas</option><option>Inicial</option><option>Semanal</option><option>Extra</option><option>Update</option><option>Prensa</option><option>Mensual</option><option>Express</option></select></label>
             <span id="catalog-subtotal" class="filter-total"></span>
           </div>
           <div id="catalog-list" class="catalog-list"><p class="empty-message">Consultando actividades publicadas</p></div>
         </section>
         <section class="activity-panel" id="view-cronologia" role="tabpanel" hidden>
-          <div class="filter-row"><label>PERÍODO <select id="timeline-month" aria-label="Período de cronología"></select></label><span class="filter-total">HISTORIAL DOCUMENTAL DE ESCRITOS</span></div>
+          <div class="filter-row"><button class="outline-btn" type="button" id="timeline-history" aria-pressed="false">VER HISTORIAL COMPLETO</button><span class="filter-total">HISTORIAL DOCUMENTAL DE ESCRITOS</span></div>
           <div id="timeline-list" class="timeline-list"></div>
         </section>
       </section>
@@ -121,6 +128,11 @@
                   <label>COLOR PRINCIPAL<input name="accent" type="color" value="#334438"></label>
                   <label>ORDEN EN EL ESTANTE<input name="display_order" type="number" min="1" max="999" value="5" required></label>
                 </div>
+                <div class="two-fields">
+                  <label>PERIODICIDAD<select name="period_months" required><option value="1">Mensual</option><option value="2">Bimestral</option></select></label>
+                  <label>INICIO DEL PRIMER PERÍODO<input name="period_anchor" type="month" value="2026-12" required></label>
+                </div>
+                <p class="fine-copy">Para bimestres, indica el primer mes del ciclo: Lost in Translation (diciembre 2026) · Sombras del Bósforo (noviembre 2026). Este ajuste controla las estadísticas y el catálogo; no modifica los escritos.</p>
                 <div class="two-fields">
                   <label>LOMO PNG (FONDO TRANSPARENTE)<input name="spine_file" type="file" accept="image/png,image/webp,image/jpeg"></label>
                   <label>PORTADA HORIZONTAL<input name="banner_file" type="file" accept="image/png,image/webp,image/jpeg"></label>
