@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#eeece9">
-  <meta name="description" content="A Living Archive: Evren · Biblioteca personal de escritos y actividades de cuatro universos narrativos">
+  <meta name="description" content="A Living Archive: Evren · Biblioteca personal y archivo de escritos en colecciones narrativas">
   <title>Biblioteca Personal · Evren Seonwoo</title>
-  <link rel="stylesheet" href="./styles.css?v=2.1.0">
+  <link rel="stylesheet" href="./styles.css?v=4.0.0-colecciones-excel">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="./app.js?v=2.1.0" defer></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+  <script src="./app.js?v=4.0.0-colecciones-excel" defer></script>
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -28,7 +29,7 @@
             <img class="hero-art" src="assets/portada/desktop.webp" alt="Portada editorial de Evren Seonwoo, Personal Library" fetchpriority="high">
           </picture>
         </div>
-        <div class="section-overline"><span id="explore-heading">EXPLORAR EL ARCHIVO</span><span>CUATRO COLECCIONES · EDICIÓN PERSONAL</span></div>
+        <div class="section-overline"><span id="explore-heading">EXPLORAR EL ARCHIVO</span><span id="collection-total-label">CUATRO COLECCIONES · EDICIÓN PERSONAL</span></div>
         <section class="library-selector" aria-label="Seleccionar colección">
           <div class="selection-info" aria-live="polite">
             <span class="eyebrow" id="home-number">COLECCIÓN N.º 001</span>
@@ -72,13 +73,12 @@
           <div class="tabs" role="tablist" aria-label="Vistas de la colección">
             <button type="button" role="tab" data-tab="catalogo" aria-selected="true" class="is-active">CATÁLOGO</button>
             <button type="button" role="tab" data-tab="cronologia" aria-selected="false">CRONOLOGÍA</button>
-            <button type="button" role="tab" data-tab="reporte" aria-selected="false">REPORTE</button>
           </div>
         </div>
         <section class="activity-panel" id="view-catalogo" role="tabpanel">
           <div class="filter-row">
             <label>MES <select id="catalog-month" aria-label="Mes del catálogo"></select></label>
-            <label>CLASIFICACIÓN <select id="catalog-category" aria-label="Clasificación"><option value="Todas">Todas</option><option>Inicial</option><option>Semanal</option><option>Extra</option><option>Update</option><option>Prensa</option></select></label>
+            <label>CLASIFICACIÓN <select id="catalog-category" aria-label="Clasificación"><option value="Todas">Todas</option><option>Inicial</option><option>Semanal</option><option>Extra</option><option>Update</option><option>Prensa</option><option>Mensual</option><option>Express</option></select></label>
             <span id="catalog-subtotal" class="filter-total"></span>
           </div>
           <div id="catalog-list" class="catalog-list"><p class="empty-message">Consultando actividades publicadas</p></div>
@@ -86,11 +86,6 @@
         <section class="activity-panel" id="view-cronologia" role="tabpanel" hidden>
           <div class="filter-row"><label>PERÍODO <select id="timeline-month" aria-label="Período de cronología"></select></label><span class="filter-total">HISTORIAL DOCUMENTAL DE ESCRITOS</span></div>
           <div id="timeline-list" class="timeline-list"></div>
-        </section>
-        <section class="activity-panel" id="view-reporte" role="tabpanel" hidden>
-          <div class="filter-row"><label>MES <select id="report-month" aria-label="Mes del reporte"></select></label><button type="button" id="print-report" class="primary-btn">IMPRIMIR / GUARDAR PDF ↗</button></div>
-          <p class="fine-copy">Vista previa del cuadro resumen mensual con el membrete original de la colección</p>
-          <div id="report-preview" class="report-preview"></div>
         </section>
       </section>
       <section id="admin-view" class="admin-view" hidden>
@@ -106,21 +101,67 @@
         </div>
         <div id="admin-panel" hidden>
           <div class="admin-actions"><span id="admin-identity" class="fine-copy"></span><button type="button" id="admin-logout" class="outline-btn">CERRAR SESIÓN</button></div>
+
+          <section class="collection-manager" aria-label="Gestionar colecciones">
+            <div class="collection-manager-heading">
+              <div><span class="eyebrow">BIBLIOTECA AMPLIABLE</span><h2>Gestionar colecciones</h2><p class="fine-copy">Añade nuevos libros o modifica los existentes sin cambiar el código</p></div>
+              <button type="button" class="outline-btn" id="collection-new">+ NUEVO LIBRO</button>
+            </div>
+            <p class="fine-copy" id="collection-manager-status" aria-live="polite">Cargando colecciones</p>
+            <div id="collection-manager-list" class="collection-manager-list"></div>
+            <details id="collection-editor" class="collection-editor">
+              <summary id="collection-editor-label">Añadir o editar libro</summary>
+              <form id="collection-form" class="collection-form">
+                <div class="two-fields">
+                  <label>NOMBRE DE LA COLECCIÓN<input name="name" maxlength="90" required placeholder="Nombre del nuevo universo"></label>
+                  <label>IDENTIFICADOR (URL)<input name="slug" maxlength="70" pattern="[a-z0-9]+(-[a-z0-9]+)*" required placeholder="mi-nuevo-proyecto"></label>
+                </div>
+                <label>DESCRIPCIÓN<textarea name="description" maxlength="2000" rows="3" required placeholder="Descripción breve del proyecto"></textarea></label>
+                <div class="two-fields">
+                  <label>COLOR PRINCIPAL<input name="accent" type="color" value="#334438"></label>
+                  <label>ORDEN EN EL ESTANTE<input name="display_order" type="number" min="1" max="999" value="5" required></label>
+                </div>
+                <div class="two-fields">
+                  <label>LOMO PNG (FONDO TRANSPARENTE)<input name="spine_file" type="file" accept="image/png,image/webp,image/jpeg"></label>
+                  <label>PORTADA HORIZONTAL<input name="banner_file" type="file" accept="image/png,image/webp,image/jpeg"></label>
+                </div>
+                <label class="publish-check"><input type="checkbox" name="is_visible" checked value="true"><span>Mostrar este libro en la biblioteca pública</span></label>
+                <p class="fine-copy">Los archivos se guardan en Supabase Storage · Máximo 5 MB por imagen · Al editar, puedes dejar las imágenes vacías para conservar las actuales · El identificador no puede cambiar después de crear el libro</p>
+                <div class="collection-form-buttons"><button type="submit" class="primary-btn" id="collection-save">GUARDAR LIBRO</button><button type="button" class="outline-btn" id="collection-cancel">CANCELAR</button></div>
+              </form>
+            </details>
+          </section>
+          <section class="excel-import" id="excel-import" aria-label="Importar escritos desde Excel">
+            <div class="excel-head"><div><span class="eyebrow">REGISTRO MASIVO</span><h2>Importar escritos desde Excel</h2><p class="fine-copy">Lee tu Excel sin subirlo a terceros · Revisa los registros antes de guardarlos en Supabase</p></div><span aria-hidden="true" class="excel-symbol">▤</span></div>
+            <div class="excel-controls">
+              <label>COLECCIÓN DE DESTINO<select id="excel-collection"><option value="naryu">Naryu</option></select></label>
+              <label>ARCHIVO EXCEL O CSV<input id="excel-file" type="file" accept=".xlsx,.xls,.csv" aria-label="Elegir archivo Excel o CSV"></label>
+              <label>REGISTROS YA EXISTENTES<select id="excel-existing-mode"><option value="skip">Omitir sin cambiar</option><option value="fill">Completar solo campos vacíos</option></select></label>
+              <label>PUBLICACIÓN DE REGISTROS NUEVOS<select id="excel-publication-mode"><option value="draft">Guardar todos como borradores</option><option value="public">Guardar y publicar en la biblioteca</option><option value="mixed">Elegir por escrito (mixto)</option></select></label>
+              <button type="button" class="outline-btn" id="excel-analyze">ANALIZAR ARCHIVO</button>
+            </div>
+            <p class="fine-copy excel-help">Modelo oficial de 15 columnas: No. · Colección · Título del escrito · Resumen del escrito · URL del escrito en facebook · Fecha · Clasificación · Puntos · Palabras · Autores · Modalidad · N. Registro · Colaboradores · Hashtag · Compartido en grupo. Comprueba la vista previa antes de guardar. Publicar exige una confirmación expresa</p>
+            <div id="excel-result" hidden>
+              <div class="excel-summary" id="excel-summary" aria-live="polite"></div>
+              <div id="excel-preview" class="excel-preview" aria-label="Vista previa de actividades a importar"></div>
+              <div class="excel-actions"><button type="button" class="primary-btn" id="excel-confirm">IMPORTAR SELECCIONADOS</button><button type="button" class="outline-btn" id="excel-cancel">CANCELAR IMPORTACIÓN</button></div>
+            </div>
+          </section>
           <div class="admin-layout">
             <div>
               <div class="admin-list-heading"><h2>Escritos registrados</h2><button type="button" class="outline-btn" id="admin-new">+ NUEVA ACTIVIDAD</button></div>
-              <div class="filter-row"><label>COLECCIÓN<select id="admin-filter"><option value="Todas">Todas</option><option value="naryu">Naryu</option><option value="hung-mun">Hung Mun</option><option value="forma-fracta">Forma Fracta</option><option value="lost-in-translation">Lost in Translation</option></select></label></div>
+              <div class="filter-row"><label>COLECCIÓN<select id="admin-filter"><option value="Todas">Todas</option><option value="naryu">Naryu</option></select></label></div>
               <div id="admin-list" class="admin-items"></div>
             </div>
             <form id="activity-form" class="activity-form" autocomplete="off">
               <div class="form-head"><h2 id="form-title">Registrar actividad</h2><button type="button" class="plain-btn" id="admin-cancel">LIMPIAR</button></div>
-              <label>COLECCIÓN<select name="collection_slug" required><option value="naryu">Naryu</option><option value="hung-mun">Hung Mun</option><option value="forma-fracta">Forma Fracta</option><option value="lost-in-translation">Lost in Translation</option></select></label>
+              <label>COLECCIÓN<select name="collection_slug" required><option value="naryu">Naryu</option></select></label>
               <label>TÍTULO DEL ESCRITO<input name="title" type="text" required maxlength="255" placeholder="Título de la actividad"></label>
               <label>RESUMEN DEL ESCRITO<textarea name="summary" rows="4" maxlength="5000" placeholder="Escribe aquí tu resumen, también puedes añadirlo después"></textarea></label>
               <label>URL DEL ESCRITO EN FACEBOOK<input name="writing_url" type="url" inputmode="url" placeholder="https://www.facebook.com/..."></label>
               <div class="two-fields">
                 <label>FECHA<input name="activity_date" type="date" required></label>
-                <label>CLASIFICACIÓN<select name="category" required><option>Inicial</option><option>Semanal</option><option>Extra</option><option>Update</option><option>Prensa</option></select></label>
+                <label>CLASIFICACIÓN<select name="category" required><option>Inicial</option><option>Semanal</option><option>Extra</option><option>Update</option><option>Prensa</option><option>Mensual</option><option>Express</option></select></label>
               </div>
               <div class="two-fields">
                 <label>PUNTOS<input name="points" type="number" min="0" step="1" required value="0"></label>
@@ -146,7 +187,6 @@
     </main>
     <footer class="site-footer wrap"><span>A LIVING ARCHIVE: EVREN</span><span>PERSONAL LIBRARY · PROYECTO FICTICIO</span></footer>
   </div>
-  <div id="print-root" class="print-root" aria-hidden="true"></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

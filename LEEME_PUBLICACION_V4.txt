@@ -1,0 +1,33 @@
+A LIVING ARCHIVE: EVREN · V4 OFICIAL
+=====================================
+
+Esta entrega se instala en la RAÍZ del repositorio artevren/evren-living-archive
+No crea cuentas nuevas ni modifica Supabase
+
+CONTENIDO:
+- index.html, app.js, styles.css
+- assets/ con 14 imágenes oficiales
+- LEEME_PUBLICACION_V4.txt
+
+PUBLICACIÓN:
+1. Abre github.com/artevren/evren-living-archive (rama main).
+2. Add file > Upload files, DESDE LA RAÍZ (no dentro de preview).
+3. Arrastra el CONTENIDO extraído: index.html, app.js, styles.css, assets y este txt.
+4. Comprueba que index.html quede en la raíz y assets/ mantenga su estructura.
+5. Commit changes. No borres preview/ ni restablecer.html.
+6. Settings > Pages: mantener main y /(root).
+7. Abre https://artevren.github.io/evren-living-archive/ y actualiza con Ctrl+Shift+R.
+
+COMPROBAR:
+- 4 lomos y cambio de información al seleccionarlos
+- enlace directo ?coleccion=naryu
+- catálogo mensual, resumen, Leer el escrito, cronología
+- Administrador con tu cuenta existente (no compartir contraseña)
+- Gestionar colecciones y 3 modos de importación Excel
+- No debe mostrarse Reporte ni impresión
+
+DATOS:
+Los registros residen en Supabase; reemplazar archivos de GitHub no los borra.
+No vuelvas a ejecutar SQL ni a importar los mismos registros innecesariamente.
+La versión preview/ se conserva como respaldo hasta comprobar todo.
+Para revertir una publicación se puede restaurar un commit anterior en GitHub.
