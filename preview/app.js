@@ -8,7 +8,7 @@
 
   const SUPABASE_URL = 'https://ecguasyxyljkuctfykhn.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_KB_nhsjiU4j9qZxFnw8TqQ_NbyEmGGS';
-  const ADMIN_UID = '6e5acd31-0898-412c-800c-d3291c57ff8a';
+  const ADMIN_UID = 'ee63249e-5070-48b4-9f2f-64801e149212';
   const ASSETS = 'assets/';
   const COLS = [
     {slug:'naryu', number:'001', name:'Naryu', description:'En Naryu, Evren construye su vida entre las calles de Jongno, el voluntariado como bombera, sus encuentros cotidianos y una ciudad cuyos contrastes transforman cada capítulo de su propia historia.', accent:'#67262f', banner:'banners/naryu.webp', letterhead:'membretes/naryu.webp'},
@@ -346,9 +346,16 @@
       const f=new FormData(e.target);const button=e.target.querySelector('button[type=submit]');button.disabled=true;
       try{
         const {data,error}=await client.auth.signInWithPassword({email:String(f.get('email')||'').trim(),password:String(f.get('password')||'')});
-        if(error)throw error;
+        if(error){
+          const code=String(error.code||'');
+          const detail=String(error.message||'');
+          if(code==='invalid_credentials'||/invalid login credentials/i.test(detail)){
+            throw new Error('Supabase rechazó el correo o la contraseña. Verifica los datos de la cuenta nueva de Authentication → Users');
+          }
+          throw error;
+        }
         state.user=data.user;
-        if(!adminIsAuthorized()){await client.auth.signOut();state.user=null;throw new Error('Esta cuenta no tiene permiso de administración')}
+        if(!adminIsAuthorized()){await client.auth.signOut();state.user=null;throw new Error('Supabase aceptó la contraseña, pero el usuario no coincide con la administradora autorizada')}
         e.target.reset();renderAdmin();await loadAdmin();toast('Sesión de administración iniciada');
       }catch(err){toast('No se pudo ingresar: '+String(err.message||err),true)}finally{button.disabled=false}
     });
