@@ -164,3 +164,10 @@ button{cursor:pointer}a{color:inherit}button:disabled{opacity:.5;cursor:not-allo
   .print-page .report-summary strong{font-size:16pt}
   .print-page .report-stamp{font-size:9pt}
 }
+
+/* Importador de plantilla oficial V3 */
+.excel-controls{grid-template-columns:1fr 1.25fr 1.3fr auto}
+.excel-table{min-width:1280px}
+.excel-table td.excel-brief{min-width:180px;max-width:240px;font-size:11px;color:#655b53}
+@media(max-width:1000px){.excel-controls{grid-template-columns:1fr 1fr}.excel-controls button{grid-column:span 2}}
+@media(max-width:580px){.excel-controls{grid-template-columns:1fr}.excel-controls button{grid-column:auto}}

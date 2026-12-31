@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#eeece9">
   <meta name="description" content="A Living Archive: Evren · Biblioteca personal de escritos y actividades de cuatro universos narrativos">
   <title>Biblioteca Personal · Evren Seonwoo</title>
-  <link rel="stylesheet" href="./styles.css?v=2.2.0-excel">
+  <link rel="stylesheet" href="./styles.css?v=2.3.0-plantilla-15">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
-  <script src="./app.js?v=2.2.0-excel" defer></script>
+  <script src="./app.js?v=2.3.0-plantilla-15" defer></script>
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -113,9 +113,10 @@
             <div class="excel-controls">
               <label>COLECCIÓN DE DESTINO<select id="excel-collection"><option value="naryu">Naryu</option><option value="hung-mun">Hung Mun</option><option value="forma-fracta">Forma Fracta</option><option value="lost-in-translation">Lost in Translation</option></select></label>
               <label>ARCHIVO EXCEL O CSV<input id="excel-file" type="file" accept=".xlsx,.xls,.csv" aria-label="Elegir archivo Excel o CSV"></label>
+              <label>REGISTROS YA EXISTENTES<select id="excel-existing-mode"><option value="skip">Omitir sin cambiar</option><option value="fill">Completar solo campos vacíos</option></select></label>
               <button type="button" class="outline-btn" id="excel-analyze">ANALIZAR ARCHIVO</button>
             </div>
-            <p class="fine-copy excel-help">Reconoce tu formato: Título, Ubicación, Fecha de entrada, Autor(es), Precio (puntos), Número de registro, Signatural, Clasificación y No. Palabras</p>
+            <p class="fine-copy excel-help">Modelo oficial de 15 columnas: No. · Colección · Título del escrito · Resumen del escrito · URL del escrito en facebook · Fecha · Clasificación · Puntos · Palabras · Autores · Modalidad · N. Registro · Colaboradores · Hashtag · Compartido en grupo. Comprueba la vista previa antes de guardar; el Excel no publica actividades automáticamente</p>
             <div id="excel-result" hidden>
               <div class="excel-summary" id="excel-summary" aria-live="polite"></div>
               <div id="excel-preview" class="excel-preview" aria-label="Vista previa de actividades a importar"></div>
