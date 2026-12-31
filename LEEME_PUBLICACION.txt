@@ -1,0 +1,48 @@
+A LIVING ARCHIVE: EVREN · PUBLICACIÓN DEFINITIVA
+=============================================
+
+Este paquete reemplaza la página antigua en la RAÍZ del repositorio
+artevren/evren-living-archive sin cambiar los registros de Supabase.
+
+CONTENIDO
+- index.html
+- app.js
+- styles.css
+- assets/ (14 imágenes aprobadas)
+- LEEME_PUBLICACION.txt (estas instrucciones)
+
+CÓMO PUBLICARLO EN GITHUB
+1. NO borres ni reemplaces la carpeta preview que ya funciona.
+2. Descomprime el ZIP en tu computadora.
+3. Entra a https://github.com/artevren/evren-living-archive
+4. En la rama main, selecciona Add file → Upload files.
+5. Arrastra los CINCO elementos del directorio extraído:
+   index.html, app.js, styles.css, assets y este archivo LEEME.
+6. Sube su contenido DIRECTAMENTE a la raíz, NO dentro de una carpeta nueva.
+7. Revisa que GitHub indique los reemplazos de archivos existentes.
+8. Haz clic en Commit changes.
+9. En Settings → Pages, conserva main y /(root).
+10. Abre https://artevren.github.io/evren-living-archive/
+11. Presiona Ctrl+Shift+R si ves la versión antigua.
+
+PRUEBAS FINALES DESPUÉS DE LA PUBLICACIÓN
+- Abre la página en modo incógnito sin iniciar sesión.
+- Prueba los cuatro lomos y el botón Abrir colección.
+- Prueba ?coleccion=naryu, Catálogo, Cronología y Reporte.
+- Prueba el botón Leer el escrito sobre una actividad publicada con enlace.
+- Inicia sesión en Administrador con TU cuenta de Supabase Auth.
+- Comprueba que aparezca el registro ya guardado sin duplicarlo.
+- Prueba una edición pequeña y guárdala si quieres.
+- Comprueba que el botón imprimir/guardar PDF funcione.
+
+NO NECESITAS EJECUTAR NINGUNA CONSULTA SQL MÁS.
+NO BORRES LA CARPETA /preview/ HASTA VERIFICAR LA RAÍZ.
+NO CREES UN NUEVO PROYECTO DE SUPABASE NI REGISTRES DOS VECES.
+
+NOTAS DE SEGURIDAD
+- Contiene solo la clave publicable de Supabase; ninguna clave secreta.
+- El inicio de sesión no guarda tu contraseña en el código.
+- La cuenta actual está habilitada en app.js y por RLS en Supabase.
+- Supabase conserva las actividades publicadas y los borradores.
+- La página de recuperación restablecer.html que ya está en la raíz
+  permanecerá allí, ya que este paquete no la elimina.
