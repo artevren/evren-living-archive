@@ -1,0 +1,22 @@
+EVREN SEONWOO · A LIVING ARCHIVE
+Actualización V5: estantería adaptable
+
+CAMBIOS
+- Hasta 8 libros por fila en computadora sin desplazamiento horizontal
+- Espaciado se reduce automáticamente a medida que se añaden colecciones
+- Alto uniforme de los lomos y recorte de bordes transparentes cuando es posible
+- Más de 8 libros: estantería dividida en dos o más niveles
+- Teléfono: hasta 4 libros por nivel y disposición equilibrada
+- Se mantienen la portada, el catálogo, la cronología, el Excel y el panel Administrador
+
+INSTALACIÓN EN GITHUB
+1. Abrir github.com/artevren/evren-living-archive
+2. Estar en main y en la raíz (NO dentro de preview)
+3. Add file > Upload files
+4. Subir index.html, app.js y styles.css de ESTE archivo
+5. Commit changes
+6. Abrir https://artevren.github.io/evren-living-archive/ y recargar con Ctrl + Shift + R
+
+No elimines las carpetas assets ni preview. No hace falta ejecutar SQL, repetir la importación Excel ni configurar otra vez Supabase.
+
+La normalización visual de archivos PNG transparentes externos depende de que la fuente permita a tu navegador leer la imagen; si no, se mostrará la imagen original y el sistema seguirá ajustando la estantería.

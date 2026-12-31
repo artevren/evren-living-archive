@@ -75,11 +75,153 @@
   };
   function setLocation(which,tab){history.pushState({},'',queryString(which,tab))}
 
+  // Estantería adaptable: los libros se distribuyen por su anchura visual real.
+  // Hasta ocho lomos en una fila en escritorio, sin desplazamiento horizontal.
+  // En teléfono y con más colecciones se reparten en filas equilibradas.
+  const spineVisualCache = new Map();
+  let shelfLayoutFrame = 0;
+  let shelfObserver = null;
+  let lastShelfCapacity = 0;
+  const shelfCapacity = () => window.matchMedia('(max-width: 680px)').matches ? 4 : 8;
+
+  function shelfGroups(items, cap){
+    const lines=Math.max(1,Math.ceil(items.length/cap));
+    const groups=[];
+    let start=0;
+    for(let n=0;n<lines;n++){
+      const amount=Math.ceil((items.length-start)/(lines-n));
+      groups.push(items.slice(start,start+amount));
+      start+=amount;
+    }
+    return groups;
+  }
+
+  // Recortar exclusivamente el margen transparente de PNG/WebP cuando el
+  // navegador permite leer sus píxeles. Si una imagen externa bloquea CORS,
+  // mantenemos la imagen original y su proporción sin impedir la navegación.
+  async function prepareSpineImage(img){
+    const original=img.dataset.source||img.src;
+    if(spineVisualCache.has(original)){
+      const saved=spineVisualCache.get(original);
+      if(saved.url!==original)img.src=saved.url;
+      img.dataset.shelfRatio=String(saved.ratio);
+      scheduleShelfLayout();return;
+    }
+    let visual={url:original,ratio:img.naturalWidth/Math.max(1,img.naturalHeight)};
+    try{
+      let readable=img;
+      const source=new URL(original,window.location.href);
+      if(source.origin!==window.location.origin){
+        const response=await fetch(source.href,{mode:'cors'});
+        if(!response.ok)throw new Error('Image not available for trimming');
+        const blob=await response.blob();
+        const blobURL=URL.createObjectURL(blob);
+        try{readable=await new Promise((resolve,reject)=>{
+          const decoded=new Image();
+          decoded.onload=()=>resolve(decoded);
+          decoded.onerror=reject;
+          decoded.src=blobURL;
+        });
+        }finally{URL.revokeObjectURL(blobURL)}
+      }
+      const actualW=readable.naturalWidth,actualH=readable.naturalHeight;
+      const probe=document.createElement('canvas');
+      const factor=Math.min(1,260/actualW,650/actualH);
+      probe.width=Math.max(1,Math.round(actualW*factor));
+      probe.height=Math.max(1,Math.round(actualH*factor));
+      const ctx=probe.getContext('2d',{willReadFrequently:true});
+      if(!ctx)throw new Error('Canvas unavailable');
+      ctx.drawImage(readable,0,0,probe.width,probe.height);
+      const rgba=ctx.getImageData(0,0,probe.width,probe.height).data;
+      let minX=probe.width,minY=probe.height,maxX=-1,maxY=-1;
+      for(let y=0;y<probe.height;y++)for(let x=0;x<probe.width;x++){
+        if(rgba[(y*probe.width+x)*4+3]>20){
+          if(x<minX)minX=x;if(x>maxX)maxX=x;
+          if(y<minY)minY=y;if(y>maxY)maxY=y;
+        }
+      }
+      if(maxX>=minX&&maxY>=minY){
+        const sx=Math.max(0,Math.floor(minX/factor)-2),sy=Math.max(0,Math.floor(minY/factor)-2);
+        const ex=Math.min(actualW,Math.ceil((maxX+1)/factor)+2);
+        const ey=Math.min(actualH,Math.ceil((maxY+1)/factor)+2);
+        const width=Math.max(1,ex-sx),height=Math.max(1,ey-sy);
+        visual.ratio=width/height;
+        if(width<actualW*.96||height<actualH*.96){
+          const crop=document.createElement('canvas');crop.width=width;crop.height=height;
+          crop.getContext('2d').drawImage(readable,sx,sy,width,height,0,0,width,height);
+          visual.url=crop.toDataURL('image/png');
+        }
+      }
+    }catch(_){/* Preservar los archivos originales, incluso sin CORS. */}
+    if(!Number.isFinite(visual.ratio)||visual.ratio<=0)visual.ratio=.18;
+    visual.ratio=Math.max(.095,Math.min(.75,visual.ratio));
+    spineVisualCache.set(original,visual);
+    if(!img.isConnected)return;
+    img.dataset.shelfRatio=String(visual.ratio);
+    if(visual.url!==original)img.src=visual.url;
+    scheduleShelfLayout();
+  }
+
+  function scheduleShelfLayout(){
+    if(shelfLayoutFrame)cancelAnimationFrame(shelfLayoutFrame);
+    shelfLayoutFrame=requestAnimationFrame(()=>{shelfLayoutFrame=0;layoutShelf()});
+  }
+  function layoutShelf(){
+    const row=el('spine-row')||document.querySelector('.spine-row');
+    if(!row||!row.isConnected)return;
+    const lines=[...row.querySelectorAll('.spine-line')];
+    if(!lines.length)return;
+    const mobile=window.matchMedia('(max-width: 680px)').matches;
+    const tablet=window.matchMedia('(max-width: 850px)').matches;
+    const maxHeight=mobile?194:(tablet?260:(window.innerWidth>=1150?350:316));
+    let height=maxHeight;
+    const measurements=lines.map(line=>{
+      const buttons=[...line.querySelectorAll('.spine-button')];
+      const count=buttons.length;
+      const freeWidth=Math.max(80,line.clientWidth);
+      // Los espacios se reducen cuando se incorporan más libros.
+      const normalGap=count<=4?36:count===5?23:count===6?14:count===7?9:6;
+      const gap=Math.min(normalGap,mobile?13:tablet?20:36);
+      const ratios=buttons.map(btn=>{
+        const image=btn.querySelector('img');
+        const ratio=Number(image?.dataset.shelfRatio)||(image?.naturalWidth&&image?.naturalHeight?image.naturalWidth/image.naturalHeight:.18);
+        return Math.max(.095,Math.min(.75,ratio||.18));
+      });
+      const available=Math.max(70,freeWidth-8-gap*Math.max(0,count-1));
+      const possible=available/ratios.reduce((sum,ratio)=>sum+ratio,0);
+      height=Math.min(height,possible);
+      return{line,buttons,gap,ratios};
+    });
+    height=Math.max(65,Math.floor(height));
+    for(const {line,buttons,gap,ratios} of measurements){
+      line.style.gap=gap+'px';
+      line.style.minHeight=(height+(mobile?11:17))+'px';
+      buttons.forEach((button,i)=>{
+        button.style.height=height+'px';
+        button.style.width=(height*ratios[i]).toFixed(2)+'px';
+      });
+    }
+  }
   function renderShelf(){
     const row=el('spine-row')||document.querySelector('.spine-row');
     if(!row)return;
-    row.classList.toggle('is-crowded',COLS.length>4);
-    row.innerHTML=COLS.map(c=>`<button type="button" class="spine-button ${state.selected===c.slug?'is-active':''}" data-collection="${encode(c.slug)}" aria-label="Seleccionar ${encode(c.name)}" aria-pressed="${state.selected===c.slug}">${c.spine?`<img src="${encode(assetURL(c.spine))}" alt="Lomo de ${encode(c.name)}" loading="lazy">`:`<span class="spine-unnamed">${encode(c.name)}</span>`}</button>`).join('');
+    lastShelfCapacity=shelfCapacity();
+    const groups=shelfGroups(COLS,lastShelfCapacity);
+    row.classList.toggle('has-multiple-shelves',groups.length>1);
+    row.innerHTML=groups.map((group,i)=>`<div class="spine-line" role="presentation">${group.map(c=>`<button type="button" class="spine-button ${state.selected===c.slug?'is-active':''}" data-collection="${encode(c.slug)}" aria-label="Seleccionar ${encode(c.name)}" aria-pressed="${state.selected===c.slug}">${c.spine?`<img src="${encode(assetURL(c.spine))}" data-source="${encode(assetURL(c.spine))}" alt="Lomo de ${encode(c.name)}" loading="eager">`:`<span class="spine-unnamed">${encode(c.name)}</span>`}</button>`).join('')}</div>${i<groups.length-1?'<div class="shelf-board shelf-board-inner" aria-hidden="true"></div>':''}`).join('');
+    row.querySelectorAll('img').forEach(img=>{
+      if(img.complete&&img.naturalWidth)prepareSpineImage(img);
+      else img.addEventListener('load',()=>prepareSpineImage(img),{once:true});
+      // Se evita actualizar la altura desde una imagen fallida.
+    });
+    if(!shelfObserver&&typeof ResizeObserver!=='undefined'){
+      shelfObserver=new ResizeObserver(()=>{
+        if(shelfCapacity()!==lastShelfCapacity){renderShelf();return}
+        scheduleShelfLayout();
+      });
+      shelfObserver.observe(row.parentElement);
+    }
+    scheduleShelfLayout();
     const qty=COLS.length;setText('collection-total-label',`${qty} ${qty===1?'COLECCIÓN':'COLECCIONES'} · EDICIÓN PERSONAL`);
   }
   function fillCollectionSelects(){
@@ -635,6 +777,7 @@
   // --- FIN DE IMPORTACIÓN EXCEL ---
 
   function wire(){
+    window.addEventListener('resize',()=>{if(shelfCapacity()!==lastShelfCapacity)renderShelf();else scheduleShelfLayout()},{passive:true});
     document.querySelectorAll('[data-home]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();navigate('home')}));
     document.querySelector('.spine-row').addEventListener('click',e=>{const b=e.target.closest('[data-collection]');if(b)choose(b.dataset.collection)});
     el('open-collection').addEventListener('click',()=>navigate('collection'));

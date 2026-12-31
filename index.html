@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#eeece9">
   <meta name="description" content="A Living Archive: Evren · Biblioteca personal y archivo de escritos en colecciones narrativas">
   <title>Biblioteca Personal · Evren Seonwoo</title>
-  <link rel="stylesheet" href="./styles.css?v=4.0.0-colecciones-excel">
+  <link rel="stylesheet" href="./styles.css?v=5.0.0-estanteria-adaptable">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
-  <script src="./app.js?v=4.0.0-colecciones-excel" defer></script>
+  <script src="./app.js?v=5.0.0-estanteria-adaptable" defer></script>
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -46,10 +46,12 @@
           <div class="shelf-area">
             <div class="shelf-top"><span>SELECCIONA UN LIBRO</span><span id="selected-index">001 / 004</span></div>
             <div class="spine-row" role="group" aria-label="Colecciones">
-              <button type="button" class="spine-button is-active" data-collection="naryu" aria-label="Seleccionar Naryu" aria-pressed="true"><img src="assets/lomos/naryu.png" alt="Lomo borgoña de Naryu" loading="eager"></button>
-              <button type="button" class="spine-button" data-collection="hung-mun" aria-label="Seleccionar Hung Mun" aria-pressed="false"><img src="assets/lomos/hung-mun.png" alt="Lomo verde jade de Hung Mun" loading="eager"></button>
-              <button type="button" class="spine-button" data-collection="forma-fracta" aria-label="Seleccionar Forma Fracta" aria-pressed="false"><img src="assets/lomos/forma-fracta.png" alt="Lomo circense verde de Forma Fracta" loading="eager"></button>
-              <button type="button" class="spine-button" data-collection="lost-in-translation" aria-label="Seleccionar Lost in Translation" aria-pressed="false"><img src="assets/lomos/lost-in-translation.png" alt="Lomo rosa con gatos de Lost in Translation" loading="eager"></button>
+              <div class="spine-line" role="presentation">
+                <button type="button" class="spine-button is-active" data-collection="naryu" aria-label="Seleccionar Naryu" aria-pressed="true"><img src="assets/lomos/naryu.png" alt="Lomo borgoña de Naryu" loading="eager"></button>
+                <button type="button" class="spine-button" data-collection="hung-mun" aria-label="Seleccionar Hung Mun" aria-pressed="false"><img src="assets/lomos/hung-mun.png" alt="Lomo verde jade de Hung Mun" loading="eager"></button>
+                <button type="button" class="spine-button" data-collection="forma-fracta" aria-label="Seleccionar Forma Fracta" aria-pressed="false"><img src="assets/lomos/forma-fracta.png" alt="Lomo circense verde de Forma Fracta" loading="eager"></button>
+                <button type="button" class="spine-button" data-collection="lost-in-translation" aria-label="Seleccionar Lost in Translation" aria-pressed="false"><img src="assets/lomos/lost-in-translation.png" alt="Lomo rosa con gatos de Lost in Translation" loading="eager"></button>
+              </div>
             </div>
             <div class="shelf-board" aria-hidden="true"></div>
             <p class="shelf-caption">Selecciona un libro para descubrir su colección</p>
