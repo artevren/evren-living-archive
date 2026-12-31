@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#eeece9">
+  <meta name="description" content="A Living Archive: Evren · Biblioteca personal de escritos y actividades de cuatro universos narrativos">
+  <title>Biblioteca Personal · Evren Seonwoo</title>
+  <link rel="stylesheet" href="./styles.css?v=2.0.0">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="./app.js?v=2.0.0" defer></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="site-head wrap" aria-label="Navegación principal">
+      <a class="site-mark" href="./" data-home>EVREN SEONWOO</a>
+      <span class="site-head-line" aria-hidden="true"></span>
+      <nav class="site-nav">
+        <a href="./" data-home>BIBLIOTECA</a>
+        <button type="button" id="nav-admin" class="admin-nav">◇ ADMINISTRADOR</button>
+      </nav>
+    </header>
+    <main id="main-area" class="wrap">
+      <section id="home-view" aria-labelledby="explore-heading">
+        <div class="hero-banner">
+          <picture>
+            <source media="(max-width: 680px)" srcset="assets/portada/movil.webp">
+            <img class="hero-art" src="assets/portada/desktop.webp" alt="Portada editorial de Evren Seonwoo, Personal Library" fetchpriority="high">
+          </picture>
+        </div>
+        <div class="section-overline"><span id="explore-heading">EXPLORAR EL ARCHIVO</span><span>CUATRO COLECCIONES · EDICIÓN PERSONAL</span></div>
+        <section class="library-selector" aria-label="Seleccionar colección">
+          <div class="selection-info" aria-live="polite">
+            <span class="eyebrow" id="home-number">COLECCIÓN N.º 001</span>
+            <h1 id="home-title">Naryu</h1>
+            <div class="accent-rule" id="home-accent"></div>
+            <p id="home-description" class="selection-description">En Naryu, Evren construye su vida entre las calles de Jongno, el voluntariado como bombera, sus encuentros cotidianos y una ciudad cuyos contrastes transforman cada capítulo de su propia historia.</p>
+            <div id="home-stats" class="selection-stats">
+              <div><span>ESCRITOS</span><strong id="stat-writings">—</strong></div>
+              <div><span>PUNTOS</span><strong id="stat-points">—</strong></div>
+              <div><span>PALABRAS</span><strong id="stat-words">—</strong></div>
+            </div>
+            <button type="button" class="primary-btn" id="open-collection">ABRIR COLECCIÓN ↗</button>
+          </div>
+          <div class="shelf-area">
+            <div class="shelf-top"><span>SELECCIONA UN LIBRO</span><span id="selected-index">001 / 004</span></div>
+            <div class="spine-row" role="group" aria-label="Colecciones">
+              <button type="button" class="spine-button is-active" data-collection="naryu" aria-label="Seleccionar Naryu" aria-pressed="true"><img src="assets/lomos/naryu.png" alt="Lomo borgoña de Naryu" loading="eager"></button>
+              <button type="button" class="spine-button" data-collection="hung-mun" aria-label="Seleccionar Hung Mun" aria-pressed="false"><img src="assets/lomos/hung-mun.png" alt="Lomo verde jade de Hung Mun" loading="eager"></button>
+              <button type="button" class="spine-button" data-collection="forma-fracta" aria-label="Seleccionar Forma Fracta" aria-pressed="false"><img src="assets/lomos/forma-fracta.png" alt="Lomo circense verde de Forma Fracta" loading="eager"></button>
+              <button type="button" class="spine-button" data-collection="lost-in-translation" aria-label="Seleccionar Lost in Translation" aria-pressed="false"><img src="assets/lomos/lost-in-translation.png" alt="Lomo rosa con gatos de Lost in Translation" loading="eager"></button>
+            </div>
+            <div class="shelf-board" aria-hidden="true"></div>
+            <p class="shelf-caption">Selecciona un libro para descubrir su colección</p>
+          </div>
+        </section>
+      </section>
+      <section id="collection-view" hidden>
+        <button type="button" class="back-link" id="back-library">← VOLVER A LA BIBLIOTECA</button>
+        <div class="collection-banner" id="collection-banner">
+          <img id="collection-banner-img" src="assets/banners/naryu.webp" alt="Portada temática de Naryu">
+          <div class="collection-banner-overlay"><span id="collection-overline">COLECCIÓN N.º 001 · PERSONAL LIBRARY</span><h1 id="collection-title">Naryu</h1></div>
+        </div>
+        <p class="collection-description" id="collection-description"></p>
+        <section class="collection-metrics" aria-label="Estadísticas de colección">
+          <div><span>ESCRITOS</span><strong id="collection-count">0</strong></div>
+          <div><span>PUNTOS ACUMULADOS</span><strong id="collection-points">0</strong></div>
+          <div><span>PALABRAS REGISTRADAS</span><strong id="collection-words">0</strong></div>
+        </section>
+        <div class="collection-toolbar">
+          <div class="toolbar-heading"><span class="eyebrow">ARCHIVO DE ACTIVIDADES</span><h2 id="section-title">Catálogo</h2></div>
+          <div class="tabs" role="tablist" aria-label="Vistas de la colección">
+            <button type="button" role="tab" data-tab="catalogo" aria-selected="true" class="is-active">CATÁLOGO</button>
+            <button type="button" role="tab" data-tab="cronologia" aria-selected="false">CRONOLOGÍA</button>
+            <button type="button" role="tab" data-tab="reporte" aria-selected="false">REPORTE</button>
+          </div>
+        </div>
+        <section class="activity-panel" id="view-catalogo" role="tabpanel">
+          <div class="filter-row">
+            <label>MES <select id="catalog-month" aria-label="Mes del catálogo"></select></label>
+            <label>CLASIFICACIÓN <select id="catalog-category" aria-label="Clasificación"><option value="Todas">Todas</option><option>Inicial</option><option>Semanal</option><option>Extra</option><option>Update</option><option>Prensa</option></select></label>
+            <span id="catalog-subtotal" class="filter-total"></span>
+          </div>
+          <div id="catalog-list" class="catalog-list"><p class="empty-message">Consultando actividades publicadas</p></div>
+        </section>
+        <section class="activity-panel" id="view-cronologia" role="tabpanel" hidden>
+          <div class="filter-row"><label>PERÍODO <select id="timeline-month" aria-label="Período de cronología"></select></label><span class="filter-total">HISTORIAL DOCUMENTAL DE ESCRITOS</span></div>
+          <div id="timeline-list" class="timeline-list"></div>
+        </section>
+        <section class="activity-panel" id="view-reporte" role="tabpanel" hidden>
+          <div class="filter-row"><label>MES <select id="report-month" aria-label="Mes del reporte"></select></label><button type="button" id="print-report" class="primary-btn">IMPRIMIR / GUARDAR PDF ↗</button></div>
+          <p class="fine-copy">Vista previa del cuadro resumen mensual con el membrete original de la colección</p>
+          <div id="report-preview" class="report-preview"></div>
+        </section>
+      </section>
+      <section id="admin-view" class="admin-view" hidden>
+        <button class="back-link" id="admin-back" type="button">← VOLVER A LA BIBLIOTECA</button>
+        <div class="admin-header"><span class="eyebrow">ACCESO RESTRINGIDO</span><h1>Administrador</h1><p>Gestiona los escritos y sus resúmenes sin modificar el código de la biblioteca</p></div>
+        <div id="login-panel" class="login-panel">
+          <form id="login-form" class="form-grid">
+            <label>CORREO ELECTRÓNICO<input type="email" name="email" autocomplete="username" required placeholder="Tu correo de administración"></label>
+            <label>CONTRASEÑA<input type="password" name="password" autocomplete="current-password" required placeholder="Contraseña de esta cuenta"></label>
+            <button type="submit" class="primary-btn">INGRESAR AL ARCHIVO</button>
+            <p class="fine-copy">El acceso se verifica mediante Supabase Auth. No utilizamos la contraseña de la base de datos</p>
+          </form>
+        </div>
+        <div id="admin-panel" hidden>
+          <div class="admin-actions"><span id="admin-identity" class="fine-copy"></span><button type="button" id="admin-logout" class="outline-btn">CERRAR SESIÓN</button></div>
+          <div class="admin-layout">
+            <div>
+              <div class="admin-list-heading"><h2>Escritos registrados</h2><button type="button" class="outline-btn" id="admin-new">+ NUEVA ACTIVIDAD</button></div>
+              <div class="filter-row"><label>COLECCIÓN<select id="admin-filter"><option value="Todas">Todas</option><option value="naryu">Naryu</option><option value="hung-mun">Hung Mun</option><option value="forma-fracta">Forma Fracta</option><option value="lost-in-translation">Lost in Translation</option></select></label></div>
+              <div id="admin-list" class="admin-items"></div>
+            </div>
+            <form id="activity-form" class="activity-form" autocomplete="off">
+              <div class="form-head"><h2 id="form-title">Registrar actividad</h2><button type="button" class="plain-btn" id="admin-cancel">LIMPIAR</button></div>
+              <label>COLECCIÓN<select name="collection_slug" required><option value="naryu">Naryu</option><option value="hung-mun">Hung Mun</option><option value="forma-fracta">Forma Fracta</option><option value="lost-in-translation">Lost in Translation</option></select></label>
+              <label>TÍTULO DEL ESCRITO<input name="title" type="text" required maxlength="255" placeholder="Título de la actividad"></label>
+              <label>RESUMEN DEL ESCRITO<textarea name="summary" rows="4" maxlength="5000" placeholder="Escribe aquí tu resumen, también puedes añadirlo después"></textarea></label>
+              <label>URL DEL ESCRITO EN FACEBOOK<input name="writing_url" type="url" inputmode="url" placeholder="https://www.facebook.com/..."></label>
+              <div class="two-fields">
+                <label>FECHA<input name="activity_date" type="date" required></label>
+                <label>CLASIFICACIÓN<select name="category" required><option>Inicial</option><option>Semanal</option><option>Extra</option><option>Update</option><option>Prensa</option></select></label>
+              </div>
+              <div class="two-fields">
+                <label>PUNTOS<input name="points" type="number" min="0" step="1" required value="0"></label>
+                <label>PALABRAS<input name="word_count" type="number" min="0" step="1" placeholder="Opcional"></label>
+              </div>
+              <label>AUTORES<input name="authors" type="text" required value="Evren Seonwoo"></label>
+              <div class="two-fields">
+                <label>MODALIDAD<select name="modality"><option>Individual</option><option>Dúo</option><option>Grupal</option></select></label>
+                <label>N.º REGISTRO<input name="registration_number" placeholder="#N_00"></label>
+              </div>
+              <label>COLABORADORES<input name="collaborators" placeholder="Opcional"></label>
+              <div class="two-fields">
+                <label>HASHTAG<input name="hashtag" placeholder="Opcional"></label>
+                <label>COMPARTIDO EN GRUPO<select name="shared_status"><option>Pendiente</option><option>Sí</option><option>No</option></select></label>
+              </div>
+              <label class="publish-check"><input type="checkbox" name="is_published" value="true"><span>Publicar esta actividad en la biblioteca abierta</span></label>
+              <button type="submit" class="primary-btn" id="save-activity">GUARDAR ACTIVIDAD</button>
+              <p class="fine-copy">Sin marcar «Publicar», la actividad quedará guardada como borrador privado</p>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer wrap"><span>A LIVING ARCHIVE: EVREN</span><span>PERSONAL LIBRARY · PROYECTO FICTICIO</span></footer>
+  </div>
+  <div id="print-root" class="print-root" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
