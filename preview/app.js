@@ -16,7 +16,7 @@
     {slug:'forma-fracta',number:'003',name:'Forma Fracta',description:'Forma Fracta reúne los relatos más crudos e inquietantes de Evren: personajes complejos, situaciones incómodas y una fascinación por lo perturbador, sin necesidad de recurrir a lo sobrenatural para explorarlo.',accent:'#344b3c',banner:'banners/forma-fracta.png',letterhead:'membretes/forma-fracta.webp'},
     {slug:'lost-in-translation',number:'004',name:'Lost in Translation',description:'En Lost in Translation, Evren convierte canciones de cualquier género en historias. Un ritmo, una letra o una emoción pueden encender escenas, personajes y relatos que antes ni siquiera existían.',accent:'#b98089',banner:'banners/lost-in-translation.webp',letterhead:'membretes/lost-in-translation.webp'}
   ];
-  const CATS = ['Inicial','Semanal','Extra','Update','Prensa'];
+  const CATS = ['Inicial','Semanal','Extra','Update','Prensa','Mensual','Express'];
   const el = id => document.getElementById(id);
   const state = {selected:'naryu',page:'home',tab:'catalogo',month:null,category:'Todas',expanded:null,timelineExpanded:null,publicRows:[],publicLoaded:false,loadError:null,user:null,adminRows:[],adminLoaded:false,editing:null};
   let client = null;
@@ -319,6 +319,183 @@
     }catch(err){toast('No se pudo eliminar: '+String(err.message||err),true)}
   }
 
+
+  // --- IMPORTACIÓN EXCEL ---
+  // Analiza el archivo en el navegador y escribe únicamente tras confirmar.
+  // Seguridad real: Supabase RLS; todos los nuevos registros son borradores.
+  const excelState={rows:[],filename:'',issues:[]};
+  const excelHeader=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const excelAliases={
+    title:['titulo','titulodelescrito','actividad','title'],
+    writing_url:['ubicacion','url','enlace','link','facebook','urldelescrito','urldefacebook'],
+    activity_date:['fechadeentrada','fecha','fechadeactividad','activitydate'],
+    authors:['autores','autor','autoresa','authors'],
+    points:['precio','puntos','puntaje','points'],
+    registration_number:['numeroderegistro','noregistro','registro','registrationnumber'],
+    modality:['signatural','signatura','modalidad','modality'],
+    category:['clasificacion','categoria','tipo','category'],
+    word_count:['nopalabras','numerodepalabras','palabras','wordcount'],
+    summary:['resumen','resumendelescrito','summary'],
+    collection_slug:['coleccion','proyecto','collection'],
+    collaborators:['colaboradores','collaborators'],
+    hashtag:['hashtag','ht'],
+    shared_status:['compartido','compartidoengrupo','sharedstatus']
+  };
+  function excelDate(value){
+    if(value instanceof Date&&!Number.isNaN(value.getTime()))return value.toISOString().slice(0,10);
+    if(typeof value==='number'&&Number.isFinite(value)){
+      const d=window.XLSX?.SSF?.parse_date_code(value);
+      if(!d||d.y<1900||d.y>2100)return '';
+      return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
+    }
+    const s=String(value??'').trim();if(!s)return '';
+    let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if(m)return excelValidDate(+m[1],+m[2],+m[3]);
+    m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+    if(m)return excelValidDate(+m[3],+m[2],+m[1]);
+    return '';
+  }
+  function excelValidDate(y,m,d){
+    const t=new Date(Date.UTC(y,m-1,d));
+    return t.getUTCFullYear()===y&&t.getUTCMonth()===m-1&&t.getUTCDate()===d
+      ?`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`:'';
+  }
+  function excelInteger(value){
+    if(value==null||String(value).trim()==='')return null;
+    let s=String(value).trim().replace(/\s/g,'');
+    if(/^\d{1,3}([.,]\d{3})+$/.test(s))s=s.replace(/[.,]/g,'');
+    if(!/^\d+$/.test(s))return NaN;
+    const n=Number(s);return Number.isSafeInteger(n)&&n>=0?n:NaN;
+  }
+  const normalizeExcelCategory=v=>{
+    const s=String(v??'').trim();
+    return CATS.find(x=>excelHeader(x)===excelHeader(s))||s;
+  };
+  const normalizeExcelCollection=v=>{
+    const s=String(v??'').trim();
+    if(!s)return el('excel-collection').value;
+    const x=COLS.find(c=>excelHeader(c.slug)===excelHeader(s)||excelHeader(c.name)===excelHeader(s));
+    return x?.slug||'';
+  };
+  const excelKey=r=>`${r.collection_slug}|${excelHeader(r.registration_number)}`;
+  function excelCheckRows(){
+    const registered=new Set(state.adminRows.filter(x=>x.registration_number).map(excelKey));
+    const seen=new Set();
+    for(const row of excelState.rows){
+      row.errors=[];row.warnings=[];row.duplicate=false;
+      const v=row.payload;
+      if(!v.collection_slug)row.errors.push('Colección desconocida');
+      if(!v.title)row.errors.push('Falta el título');
+      if(!v.activity_date)row.errors.push('Fecha vacía o inválida');
+      if(!v.category)row.errors.push('Falta clasificación');
+      if(!Number.isInteger(v.points)||v.points<0)row.errors.push('Puntos inválidos');
+      if(v.word_count!==null&&(!Number.isInteger(v.word_count)||v.word_count<0))row.errors.push('Palabras inválidas');
+      if(v.writing_url&&!safeFacebook(v.writing_url))row.errors.push('URL de Facebook inválida');
+      if(v.registration_number){
+        const key=excelKey(v);
+        if(registered.has(key))row.duplicate=true;
+        if(seen.has(key))row.duplicate=true;
+        seen.add(key);
+      }
+      if(v.title.toLowerCase().includes('diciembre')&&v.activity_date&&v.activity_date.slice(5,7)!=='12'){
+        row.warnings.push('El título menciona diciembre, pero la fecha no es de diciembre');
+        if(!row.dateConfirmed)row.selected=false;
+      }
+      if(!row.initialized){row.selected=!row.duplicate&&!row.errors.length&&!row.warnings.length;row.initialized=true}
+      if(row.duplicate||row.errors.length)row.selected=false;
+    }
+  }
+  function excelRender(){
+    const box=el('excel-result');box.hidden=false;
+    excelCheckRows();
+    const rows=excelState.rows;
+    const eligible=rows.filter(x=>x.selected&&!x.duplicate&&!x.errors.length);
+    const duplicates=rows.filter(x=>x.duplicate).length;
+    const errors=rows.filter(x=>x.errors.length).length;
+    const warnings=rows.filter(x=>x.warnings.length).length;
+    el('excel-summary').innerHTML=`<strong>${encode(excelState.filename)}</strong> · ${number(rows.length)} filas · <b>${number(eligible.length)} seleccionadas</b> · ${number(duplicates)} duplicadas · ${number(errors)} con error${warnings?` · ${number(warnings)} por revisar`:''}<br><span>Se guardarán como borradores · Las filas no seleccionadas no se importarán</span>`;
+    el('excel-preview').innerHTML=`<table class="excel-table"><thead><tr><th>INCLUIR</th><th>FILA</th><th>ESCRITO</th><th>FECHA (EDITABLE)</th><th>CLASE / REGISTRO</th><th>PUNTOS</th><th>ESTADO</th></tr></thead><tbody>${rows.map((r,i)=>{
+      const p=r.payload;
+      const status=r.duplicate?'Ya registrado':r.errors.length?r.errors.join(' · '):r.warnings.length?r.warnings.join(' · '):'Listo';
+      return `<tr class="${r.errors.length||r.duplicate?'excel-row-issue':r.warnings.length?'excel-row-warn':''}"><td><input type="checkbox" data-excel-check="${i}" ${r.selected?'checked':''} ${r.duplicate||r.errors.length?'disabled':''} aria-label="Incluir fila ${r.sourceRow}"></td><td>${r.sourceRow}</td><td class="excel-title">${encode(p.title||'Sin título')}</td><td><input type="date" class="excel-date" data-excel-date="${i}" value="${encode(p.activity_date)}" aria-label="Fecha de fila ${r.sourceRow}"></td><td>${encode(p.category)}<br><small>${encode(p.registration_number||'Sin número')}</small></td><td>${number(p.points)}</td><td class="excel-status">${encode(status)}</td></tr>`
+    }).join('')}</tbody></table>`;
+    const button=el('excel-confirm');button.disabled=!eligible.length;button.textContent=`IMPORTAR ${number(eligible.length)} BORRADORES`;
+  }
+  async function excelAnalyze(){
+    if(!client||!adminIsAuthorized()){toast('Inicia sesión como administradora',true);return}
+    const file=el('excel-file').files?.[0];
+    if(!file){toast('Selecciona un Excel o CSV',true);return}
+    if(file.size>5*1024*1024){toast('El archivo supera 5 MB. Divide el Excel en archivos más pequeños',true);return}
+    if(!/\.(xlsx|xls|csv)$/i.test(file.name)){toast('Utiliza un archivo .xlsx, .xls o .csv',true);return}
+    if(!window.XLSX){toast('No se pudo cargar el lector de Excel. Revisa la conexión y vuelve a abrir esta página',true);return}
+    if(!state.adminLoaded){await loadAdmin();if(!state.adminLoaded){toast('No se pudo comprobar duplicados. Intenta otra vez',true);return}}
+    const button=el('excel-analyze');button.disabled=true;
+    try{
+      const bytes=await file.arrayBuffer();
+      const workbook=window.XLSX.read(bytes,{type:'array',cellDates:false,cellFormula:false});
+      const sheet=workbook.Sheets[workbook.SheetNames[0]];
+      if(!sheet)throw new Error('No hay hojas en el archivo');
+      const used=window.XLSX.utils.decode_range(sheet['!ref']||'A1:I1');
+      // Limitar columnas evita procesar rangos vacíos formateados de Excel
+      const maxRow=Math.min(used.e.r,5000);
+      const maxCol=Math.min(used.e.c,35);
+      const bounded=window.XLSX.utils.encode_range({s:{r:0,c:0},e:{r:maxRow,c:maxCol}});
+      const matrix=window.XLSX.utils.sheet_to_json(sheet,{header:1,defval:null,raw:true,blankrows:false,range:bounded});
+      if(matrix.length<2)throw new Error('No se encontraron actividades');
+      const header=matrix[0].map(excelHeader);
+      const cols={};
+      for(const [field,aliases] of Object.entries(excelAliases))cols[field]=header.findIndex(x=>aliases.includes(x));
+      for(const field of ['title','activity_date','points','category'])if(cols[field]<0)throw new Error('Falta la columna '+field+' (Título, Fecha, Precio/Puntos o Clasificación)');
+      const rows=[];
+      for(let i=1;i<matrix.length;i++){
+        const cells=matrix[i];if(!cells.some(v=>v!=null&&String(v).trim()!==''))continue;
+        const v=field=>cols[field]>=0?cells[cols[field]]:null;
+        const text=field=>String(v(field)??'').trim();
+        const date=excelDate(v('activity_date'));
+        const points=excelInteger(v('points'));
+        const words=excelInteger(v('word_count'));
+        const modality=text('modality');
+        const payload={collection_slug:normalizeExcelCollection(v('collection_slug')),title:text('title'),summary:text('summary')||null,
+          writing_url:text('writing_url')||null,activity_date:date,category:normalizeExcelCategory(v('category')),
+          points,word_count:words,authors:text('authors')||'Evren Seonwoo',
+          modality:/^duo$/i.test(modality)?'Dúo':modality||'Individual',registration_number:text('registration_number')||null,
+          collaborators:text('collaborators')||null,hashtag:text('hashtag')||null,shared_status:text('shared_status')||'Pendiente',is_published:false};
+        rows.push({sourceRow:i+1,payload,selected:false,initialized:false,dateConfirmed:false,errors:[],warnings:[],duplicate:false});
+        if(rows.length>2000)throw new Error('Máximo 2000 actividades por archivo. Divide el Excel');
+      }
+      if(!rows.length)throw new Error('No hay filas con datos');
+      excelState.rows=rows;excelState.filename=file.name;
+      excelRender();el('excel-result').scrollIntoView({behavior:'smooth',block:'nearest'});
+    }catch(err){toast('No se pudo analizar el Excel: '+String(err.message||err),true);console.error(err)}
+    finally{button.disabled=false}
+  }
+  function excelCancel(){excelState.rows=[];excelState.filename='';el('excel-file').value='';el('excel-result').hidden=true}
+  async function excelConfirm(){
+    if(!client||!adminIsAuthorized()||!state.adminLoaded){toast('No tienes una sesión válida de Administrador',true);return}
+    excelCheckRows();
+    const pending=excelState.rows.filter(x=>x.selected&&!x.duplicate&&!x.errors.length);
+    if(!pending.length){toast('No hay filas listas para importar',true);return}
+    if(!window.confirm(`¿Importar ${pending.length} actividades como BORRADORES? No aparecerán públicamente hasta que las publiques`))return;
+    const btn=el('excel-confirm');btn.disabled=true;el('excel-analyze').disabled=true;
+    let saved=0;
+    try{
+      for(let i=0;i<pending.length;i+=20){
+        const batch=pending.slice(i,i+20);
+        btn.textContent=`GUARDANDO ${saved} DE ${pending.length}`;
+        const {data,error}=await client.from('activities').insert(batch.map(r=>r.payload)).select('id');
+        if(error)throw error;
+        if((data||[]).length!==batch.length)throw new Error('Supabase no confirmó todas las filas del lote');
+        saved+=batch.length;
+      }
+      toast(`Se importaron ${saved} borradores correctamente`);
+      excelCancel();await loadAdmin();await loadPublic();
+    }catch(err){
+      await loadAdmin();excelRender();
+      toast(`Se guardaron ${saved} de ${pending.length}. No vuelvas a importar sin revisar la vista previa: ${String(err.message||err)}`,true);
+    }finally{btn.disabled=false;btn.textContent='IMPORTAR BORRADORES';el('excel-analyze').disabled=false}
+  }
+  // --- FIN DE IMPORTACIÓN EXCEL ---
+
   function wire(){
     document.querySelectorAll('[data-home]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();navigate('home')}));
     document.querySelectorAll('.spine-button').forEach(b=>b.addEventListener('click',()=>choose(b.dataset.collection)));
@@ -370,6 +547,23 @@
       if(edit)editRecord(edit.dataset.edit);if(del)deleteRecord(del.dataset.delete);
     });
     el('activity-form').addEventListener('submit',saveRecord);
+    el('excel-analyze').addEventListener('click',excelAnalyze);
+    el('excel-cancel').addEventListener('click',excelCancel);
+    el('excel-confirm').addEventListener('click',excelConfirm);
+    el('excel-preview').addEventListener('change',e=>{
+      if(e.target.matches('[data-excel-date]')){
+        const row=excelState.rows[Number(e.target.dataset.excelDate)];
+        if(!row)return;
+        row.payload.activity_date=e.target.value;
+        row.dateConfirmed=true;row.initialized=false;
+        excelRender();
+      }
+      if(e.target.matches('[data-excel-check]')){
+        const row=excelState.rows[Number(e.target.dataset.excelCheck)];
+        if(!row)return;
+        row.selected=e.target.checked;excelRender();
+      }
+    });
     window.addEventListener('popstate',()=>applyURL({push:false}));
     window.addEventListener('afterprint',()=>{el('print-root').innerHTML=''});
   }

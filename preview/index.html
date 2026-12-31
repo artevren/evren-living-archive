@@ -6,9 +6,10 @@
   <meta name="theme-color" content="#eeece9">
   <meta name="description" content="A Living Archive: Evren · Biblioteca personal de escritos y actividades de cuatro universos narrativos">
   <title>Biblioteca Personal · Evren Seonwoo</title>
-  <link rel="stylesheet" href="./styles.css?v=2.0.0">
+  <link rel="stylesheet" href="./styles.css?v=2.2.0-excel">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="./app.js?v=2.0.2" defer></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+  <script src="./app.js?v=2.2.0-excel" defer></script>
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -78,7 +79,7 @@
         <section class="activity-panel" id="view-catalogo" role="tabpanel">
           <div class="filter-row">
             <label>MES <select id="catalog-month" aria-label="Mes del catálogo"></select></label>
-            <label>CLASIFICACIÓN <select id="catalog-category" aria-label="Clasificación"><option value="Todas">Todas</option><option>Inicial</option><option>Semanal</option><option>Extra</option><option>Update</option><option>Prensa</option></select></label>
+            <label>CLASIFICACIÓN <select id="catalog-category" aria-label="Clasificación"><option value="Todas">Todas</option><option>Inicial</option><option>Semanal</option><option>Extra</option><option>Update</option><option>Prensa</option><option>Mensual</option><option>Express</option></select></label>
             <span id="catalog-subtotal" class="filter-total"></span>
           </div>
           <div id="catalog-list" class="catalog-list"><p class="empty-message">Consultando actividades publicadas</p></div>
@@ -106,6 +107,21 @@
         </div>
         <div id="admin-panel" hidden>
           <div class="admin-actions"><span id="admin-identity" class="fine-copy"></span><button type="button" id="admin-logout" class="outline-btn">CERRAR SESIÓN</button></div>
+
+          <section class="excel-import" id="excel-import" aria-label="Importar escritos desde Excel">
+            <div class="excel-head"><div><span class="eyebrow">REGISTRO MASIVO</span><h2>Importar escritos desde Excel</h2><p class="fine-copy">Lee tu Excel sin subirlo a terceros · Revisa los registros antes de guardarlos en Supabase</p></div><span aria-hidden="true" class="excel-symbol">▤</span></div>
+            <div class="excel-controls">
+              <label>COLECCIÓN DE DESTINO<select id="excel-collection"><option value="naryu">Naryu</option><option value="hung-mun">Hung Mun</option><option value="forma-fracta">Forma Fracta</option><option value="lost-in-translation">Lost in Translation</option></select></label>
+              <label>ARCHIVO EXCEL O CSV<input id="excel-file" type="file" accept=".xlsx,.xls,.csv" aria-label="Elegir archivo Excel o CSV"></label>
+              <button type="button" class="outline-btn" id="excel-analyze">ANALIZAR ARCHIVO</button>
+            </div>
+            <p class="fine-copy excel-help">Reconoce tu formato: Título, Ubicación, Fecha de entrada, Autor(es), Precio (puntos), Número de registro, Signatural, Clasificación y No. Palabras</p>
+            <div id="excel-result" hidden>
+              <div class="excel-summary" id="excel-summary" aria-live="polite"></div>
+              <div id="excel-preview" class="excel-preview" aria-label="Vista previa de actividades a importar"></div>
+              <div class="excel-actions"><button type="button" class="primary-btn" id="excel-confirm">IMPORTAR BORRADORES</button><button type="button" class="outline-btn" id="excel-cancel">CANCELAR IMPORTACIÓN</button></div>
+            </div>
+          </section>
           <div class="admin-layout">
             <div>
               <div class="admin-list-heading"><h2>Escritos registrados</h2><button type="button" class="outline-btn" id="admin-new">+ NUEVA ACTIVIDAD</button></div>
@@ -120,7 +136,7 @@
               <label>URL DEL ESCRITO EN FACEBOOK<input name="writing_url" type="url" inputmode="url" placeholder="https://www.facebook.com/..."></label>
               <div class="two-fields">
                 <label>FECHA<input name="activity_date" type="date" required></label>
-                <label>CLASIFICACIÓN<select name="category" required><option>Inicial</option><option>Semanal</option><option>Extra</option><option>Update</option><option>Prensa</option></select></label>
+                <label>CLASIFICACIÓN<select name="category" required><option>Inicial</option><option>Semanal</option><option>Extra</option><option>Update</option><option>Prensa</option><option>Mensual</option><option>Express</option></select></label>
               </div>
               <div class="two-fields">
                 <label>PUNTOS<input name="points" type="number" min="0" step="1" required value="0"></label>
