@@ -1,0 +1,30 @@
+A LIVING ARCHIVE: EVREN — V6 PERIODOS AUTOMATICOS
+
+QUÉ CAMBIA
+- Portada: estadísticas del periodo de evaluación actual (hora de Guatemala), sin selector.
+- Cada colección: un selector único para sus periodos de evaluación.
+- Estadísticas, catálogo y cronología comparten el periodo elegido.
+- Cronología: boton "Ver historial completo" sin alterar los puntos del periodo.
+- Administrador > Gestionar colecciones: periodicidad mensual o bimestral, y el mes de inicio.
+- Nuevos libros heredan el mismo funcionamiento.
+- Todos los datos y publicaciones permanecen en la misma base Supabase.
+
+INSTALACIÓN SEGURA
+1. Ejecutar el contenido del archivo "07_Periodos_por_coleccion.txt" en Supabase SQL Editor (proyecto actual), crear consulta "07 - Periodos por coleccion" y pulsar RUN.
+2. Comprobar que Lost in Translation tiene Bimestral / 2026-12 y Sombras del Bosforo Bimestral / 2026-11; las demás Mensual.
+3. Abrir GitHub repositorio artevren/evren-living-archive, rama main, carpeta PREVIEW.
+4. Subir REEMPLAZANDO index.html, app.js, styles.css del ZIP para preview (NO alterar assets ni otras carpetas).
+5. Probar https://artevren.github.io/evren-living-archive/preview/ con Ctrl+Shift+R.
+6. Verificar portada, selector de periodo en la coleccion, Catalogo, Cronologia y Administrador.
+7. Si funciona todo, subir los tres archivos del ZIP OFICIAL a la RAIZ del repositorio, en rama main; dejar preview como respaldo.
+8. Abrir https://artevren.github.io/evren-living-archive/ y actualizar con Ctrl+Shift+R.
+
+CONFIGURACION DE LOS 6 PROYECTOS
+- Naryu: Mensual
+- Hung Mun: Mensual
+- Forma Fracta: Mensual
+- Lost in Translation: Bimestral empezando diciembre de 2026 (dic-ene, feb-mar...)
+- Proyecto Eden: Mensual
+- Sombras del Bosforo: Bimestral empezando noviembre de 2026 (nov-dic, ene-feb...)
+
+IMPORTANTE: SOLO se calcularon automaticamente periodos de actividades PUBLICADAS. Los borradores no suman al catalogo publico. No se duplican ni borran datos. Si el periodo actual no contiene escritos publicados, los totales son cero. Las pruebas locales de logica de fechas pasaron, pero el funcionamiento real en la web se comprueba en preview antes de reemplazar la pagina oficial.

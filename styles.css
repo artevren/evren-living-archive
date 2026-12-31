@@ -172,3 +172,14 @@ button{cursor:pointer}a{color:inherit}button:disabled{opacity:.5;cursor:not-allo
 /* V5 · Los libros conservan la misma altura visual y caben sin barra horizontal */
 .spine-line .spine-button{transition:transform .24s ease,filter .24s ease;will-change:transform}
 .spine-row.has-multiple-shelves{row-gap:0}
+
+/* V6 · Períodos por proyecto: selector solo en la colección */
+.home-period-label{font:10px/1.4 Arial,Helvetica,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#81756c;margin:0 0 10px}
+.collection-period-control{display:flex;align-items:center;flex-wrap:wrap;gap:11px;padding:16px 17px;border:1px solid #d0c8bf;background:#f7f4ef;margin:0 0 15px}
+.collection-period-control label{font:700 10px Arial,Helvetica,sans-serif;letter-spacing:.12em;color:#70655c}
+.collection-period-control select{padding:10px 12px;border:1px solid #c8beb3;background:white;color:#342b26;min-width:230px;font:13px Arial,Helvetica,sans-serif}
+.period-cadence{color:#776c62;font:10px Arial,Helvetica,sans-serif;letter-spacing:.13em;margin-left:auto}
+#timeline-history[aria-pressed=true]{background:#34302e;color:#fff}
+@media(max-width:680px){.collection-period-control{gap:9px;padding:12px}.collection-period-control select{width:100%;min-width:0;order:3}.period-cadence{margin-left:auto}}
+
+.collection-form select{width:100%;padding:10px;border:1px solid #c9c0b6;background:#fff;color:#292521;font:13px Arial,Helvetica,sans-serif;min-width:0}
