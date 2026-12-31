@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Recuperar acceso · A Living Archive: Evren</title>
+  <style>
+    :root{color-scheme:light;font-family:Arial,Helvetica,sans-serif;background:#eeece9;color:#292724}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column}
+    header{padding:22px max(24px,calc((100vw - 1020px)/2));display:flex;align-items:center;gap:22px;border-bottom:1px solid #bbb7b0}
+    header strong{white-space:nowrap;font:600 17px Georgia,serif;letter-spacing:2px}header i{height:1px;background:#bbb7b0;flex:1}header a{color:#55504b;text-decoration:none;font-size:11px;letter-spacing:1px}
+    main{flex:1;display:grid;place-items:center;padding:30px 18px}
+    article{width:min(100%,500px);border:1px solid #c9c3ba;background:#f8f6f2;padding:clamp(22px,5vw,43px)}
+    .overline{font-size:10px;color:#767067;letter-spacing:2px}h1{font:normal clamp(30px,6vw,43px) Georgia,serif;margin:16px 0 12px}
+    p{font-size:14px;line-height:1.6;color:#605b56}label{display:block;font-size:10px;font-weight:bold;letter-spacing:1.2px;color:#605b56;margin:21px 0 8px}input{width:100%;border:1px solid #bdb8b0;background:white;padding:13px;color:#262321;font:15px Arial,sans-serif}
+    button{display:inline-block;background:#262725;border:0;color:white;font-size:11px;letter-spacing:1px;font-weight:bold;padding:13px 18px;margin-top:17px;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+    .message{margin-top:17px;border-left:3px solid #6b2c36;padding:10px 12px;background:#f0e9e4;font-size:13px;color:#443c39;line-height:1.5}.message[hidden],section[hidden]{display:none}
+    .muted{font-size:12px;color:#7d756e}a{color:#642c35}footer{text-align:center;padding:20px;font-size:10px;letter-spacing:1.5px;color:#888079}
+  </style>
+</head>
+<body>
+<header><strong>EVREN SEONWOO</strong><i></i><a href="./">BIBLIOTECA</a></header>
+<main><article>
+  <div class="overline">A LIVING ARCHIVE: EVREN · ÁREA PRIVADA</div>
+  <h1>Recuperar acceso</h1>
+  <p>Esta página permite restablecer la contraseña de tu cuenta de Administrador. La contraseña de la base de datos de Supabase es independiente</p>
+  <div id="status" class="message" hidden role="status" aria-live="polite"></div>
+  <section id="send-section">
+    <form id="request-form">
+      <label for="email">CORREO DE ADMINISTRADOR</label>
+      <input id="email" type="email" name="email" autocomplete="email" required placeholder="Tu correo registrado">
+      <button type="submit">ENVIAR NUEVO ENLACE</button>
+    </form>
+    <p class="muted">Abre el correo más reciente y utiliza el enlace una sola vez. Nunca compartas tu contraseña</p>
+  </section>
+  <section id="change-section" hidden>
+    <form id="change-form">
+      <label for="pass">NUEVA CONTRASEÑA</label>
+      <input id="pass" name="password" type="password" autocomplete="new-password" minlength="12" required placeholder="Al menos 12 caracteres">
+      <label for="confirm">CONFIRMAR CONTRASEÑA</label>
+      <input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength="12" required placeholder="Repite la contraseña">
+      <button type="submit">GUARDAR NUEVA CONTRASEÑA</button>
+    </form>
+    <p class="muted">Después de guardar podrás volver a la pestaña Administrador de la biblioteca</p>
+  </section>
+  <p><a href="./?admin=1">Volver al Administrador</a></p>
+</article></main>
+<footer>PERSONAL LIBRARY · EVREN SEONWOO</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  'use strict';
+  const PROJECT_URL = 'https://ecguasyxyljkuctfykhn.supabase.co';
+  const PUBLISHABLE_KEY = 'sb_publishable_KB_nhsjiU4j9qZxFnw8TqQ_NbyEmGGS';
+  const REDIRECT_URL = 'https://artevren.github.io/evren-living-archive/restablecer.html';
+  const status = document.getElementById('status');
+  const request = document.getElementById('request-form');
+  const change = document.getElementById('change-form');
+  const sendSection = document.getElementById('send-section');
+  const changeSection = document.getElementById('change-section');
+  const incoming = location.hash.includes('access_token=') || location.hash.includes('type=recovery') || new URLSearchParams(location.search).has('code');
+  const errorCode = new URLSearchParams(location.hash.slice(1)).get('error_code');
+  function message(text) { status.hidden=false;status.textContent=text; }
+  function buttonBusy(form,busy) { const b=form.querySelector('button'); b.disabled=busy; }
+  if(errorCode) message('El enlace anterior ya no es válido. Solicita uno nuevo desde esta misma página');
+  if(!window.supabase?.createClient) { message('No se pudo cargar la conexión de Supabase. Revisa la conexión o el bloqueador de scripts'); return; }
+  const db=window.supabase.createClient(PROJECT_URL,PUBLISHABLE_KEY,{
+    auth:{detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
+  });
+  let recovered=false;
+  function showChange(){recovered=true;sendSection.hidden=true;changeSection.hidden=false;message('Enlace verificado. Ahora puedes establecer tu nueva contraseña');}
+  db.auth.onAuthStateChange((event,session) => {
+    if(event==='PASSWORD_RECOVERY' && session?.user) showChange();
+    else if(event==='SIGNED_IN' && incoming && session?.user) showChange();
+  });
+  (async()=>{
+    try {const {data,error}=await db.auth.getSession();if(error) throw error;if(incoming && data.session?.user)showChange();}
+    catch(err){message('No fue posible verificar el enlace. Solicita un enlace nuevo');}
+  })();
+  request.addEventListener('submit', async e => {
+    e.preventDefault();buttonBusy(request,true);
+    try {
+      const email=request.elements.email.value.trim();
+      const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:REDIRECT_URL});
+      if(error) throw error;
+      message('Si esta dirección tiene una cuenta, llegará un correo de recuperación. Revisa también Spam y utiliza solamente el mensaje más reciente');
+    } catch(err) { message('No se pudo solicitar el enlace: '+String(err.message||err)); }
+    finally {buttonBusy(request,false);}
+  });
+  change.addEventListener('submit', async e => {
+    e.preventDefault();
+    const p=change.elements.password.value;
+    if(p!==change.elements.confirm.value){message('Las dos contraseñas no coinciden');return;}
+    if(p.length<12){message('Utiliza una contraseña de al menos 12 caracteres');return;}
+    buttonBusy(change,true);
+    try {
+      const {data:sessionData,error:sessionError}=await db.auth.getSession();
+      if(sessionError || !sessionData.session?.user || !recovered) throw new Error('La sesión de recuperación no está activa. Solicita un enlace nuevo');
+      const {error}=await db.auth.updateUser({password:p});
+      if(error) throw error;
+      await db.auth.signOut();
+      changeSection.hidden=true;
+      message('Contraseña actualizada. Ya puedes entrar a la pestaña Administrador con tu correo y la nueva contraseña');
+      history.replaceState({},'',location.pathname);
+    } catch(err){message('No se pudo cambiar la contraseña: '+String(err.message||err));}
+    finally{buttonBusy(change,false);}
+  });
+})();
+</script>
+</body>
+</html>
