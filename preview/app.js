@@ -10,15 +10,31 @@
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_KB_nhsjiU4j9qZxFnw8TqQ_NbyEmGGS';
   const ADMIN_UID = 'ee63249e-5070-48b4-9f2f-64801e149212';
   const ASSETS = 'assets/';
-  const COLS = [
+  let COLS = [
     {slug:'naryu', number:'001', name:'Naryu', description:'En Naryu, Evren construye su vida entre las calles de Jongno, el voluntariado como bombera, sus encuentros cotidianos y una ciudad cuyos contrastes transforman cada capítulo de su propia historia.', accent:'#67262f', banner:'banners/naryu.webp', letterhead:'membretes/naryu.webp'},
     {slug:'hung-mun',number:'002',name:'Hung Mun',description:'Hung Mun narra otra existencia de Evren en la China ancestral, al frente de una tríada donde las alianzas, la tradición y las decisiones pueden cambiarlo todo, incluso la lealtad.',accent:'#21412f',banner:'banners/hung-mun.webp',letterhead:'membretes/hung-mun.webp'},
     {slug:'forma-fracta',number:'003',name:'Forma Fracta',description:'Forma Fracta reúne los relatos más crudos e inquietantes de Evren: personajes complejos, situaciones incómodas y una fascinación por lo perturbador, sin necesidad de recurrir a lo sobrenatural para explorarlo.',accent:'#344b3c',banner:'banners/forma-fracta.png',letterhead:'membretes/forma-fracta.webp'},
     {slug:'lost-in-translation',number:'004',name:'Lost in Translation',description:'En Lost in Translation, Evren convierte canciones de cualquier género en historias. Un ritmo, una letra o una emoción pueden encender escenas, personajes y relatos que antes ni siquiera existían.',accent:'#b98089',banner:'banners/lost-in-translation.webp',letterhead:'membretes/lost-in-translation.webp'}
   ];
+  const DEFAULT_ART = {
+    'naryu': {spine:'lomos/naryu.png',banner:'banners/naryu.webp',accent:'#67262f'},
+    'hung-mun': {spine:'lomos/hung-mun.png',banner:'banners/hung-mun.webp',accent:'#21412f'},
+    'forma-fracta': {spine:'lomos/forma-fracta.png',banner:'banners/forma-fracta.png',accent:'#344b3c'},
+    'lost-in-translation': {spine:'lomos/lost-in-translation.png',banner:'banners/lost-in-translation.webp',accent:'#b98089'}
+  };
+  const BUCKET = 'evren-collection-art';
+  const assetURL = source => !source ? '' : /^https:\/\//i.test(source) ? source : ASSETS + String(source).replace(/^assets\//,'');
+  const formatCollection = (row,i) => {
+    const def=DEFAULT_ART[row.slug]||{};
+    return {...row, number:String(i+1).padStart(3,'0'),
+      accent:row.accent||def.accent||'#334438',
+      spine:row.spine_url||def.spine||'',banner:row.banner_url||def.banner||''};
+  };
+  const allCollections=()=>state.allCollections.length?state.allCollections:COLS;
+  const collectionName=slug=>allCollections().find(c=>c.slug===slug)?.name||slug;
   const CATS = ['Inicial','Semanal','Extra','Update','Prensa','Mensual','Express'];
   const el = id => document.getElementById(id);
-  const state = {selected:'naryu',page:'home',tab:'catalogo',month:null,category:'Todas',expanded:null,timelineExpanded:null,publicRows:[],publicLoaded:false,loadError:null,user:null,adminRows:[],adminLoaded:false,editing:null};
+  const state = {selected:'naryu',page:'home',tab:'catalogo',month:null,category:'Todas',expanded:null,timelineExpanded:null,publicRows:[],publicLoaded:false,loadError:null,user:null,adminRows:[],adminLoaded:false,editing:null,allCollections:[],collectionsReady:false,collectionsError:null,editingCollection:null};
   let client = null;
   let toastTimer;
   let authCheckInProgress = false;
@@ -59,13 +75,113 @@
   };
   function setLocation(which,tab){history.pushState({},'',queryString(which,tab))}
 
+  function renderShelf(){
+    const row=el('spine-row')||document.querySelector('.spine-row');
+    if(!row)return;
+    row.classList.toggle('is-crowded',COLS.length>4);
+    row.innerHTML=COLS.map(c=>`<button type="button" class="spine-button ${state.selected===c.slug?'is-active':''}" data-collection="${encode(c.slug)}" aria-label="Seleccionar ${encode(c.name)}" aria-pressed="${state.selected===c.slug}">${c.spine?`<img src="${encode(assetURL(c.spine))}" alt="Lomo de ${encode(c.name)}" loading="lazy">`:`<span class="spine-unnamed">${encode(c.name)}</span>`}</button>`).join('');
+    const qty=COLS.length;setText('collection-total-label',`${qty} ${qty===1?'COLECCIÓN':'COLECCIONES'} · EDICIÓN PERSONAL`);
+  }
+  function fillCollectionSelects(){
+    const all=allCollections();
+    for(const [id,withAll] of [['excel-collection',false],['admin-filter',true]]){
+      const sel=el(id);if(!sel)continue;
+      const prev=sel.value;
+      sel.innerHTML=(withAll?'<option value="Todas">Todas</option>':'')+all.map(c=>`<option value="${encode(c.slug)}">${encode(c.name)}${c.is_visible===false?' (oculta)':''}</option>`).join('');
+      sel.value=[...sel.options].some(o=>o.value===prev)?prev:(withAll?'Todas':all[0]?.slug||'');
+    }
+    const sel=el('activity-form').elements.collection_slug;
+    const prev=sel.value;sel.innerHTML=all.map(c=>`<option value="${encode(c.slug)}">${encode(c.name)}</option>`).join('');
+    sel.value=all.some(c=>c.slug===prev)?prev:all[0]?.slug||'';
+  }
+  async function loadCollections(){
+    if(!client)return;
+    try{
+      const {data,error}=await client.from('collections').select('slug,name,description,display_order,accent,spine_url,banner_url,is_visible').order('display_order',{ascending:true}).order('name',{ascending:true});
+      if(error)throw error;
+      state.allCollections=(data||[]).map(formatCollection);
+      COLS=state.allCollections.filter(c=>c.is_visible!==false);
+      state.collectionsReady=true;state.collectionsError=null;
+      if(!COLS.some(c=>c.slug===state.selected))state.selected=COLS[0]?.slug||'';
+    }catch(error){state.collectionsError=String(error.message||error);console.error('Colecciones',error);}
+    renderShelf();fillCollectionSelects();renderCollectionManager();
+    if(COLS.length){renderHome();if(state.page==='collection')renderCollection()}
+  }
+  function clearCollectionForm(){
+    state.editingCollection=null;
+    const form=el('collection-form');form.reset();
+    form.elements.slug.readOnly=false;
+    form.elements.display_order.value=allCollections().length+1;
+    form.elements.is_visible.checked=true;
+    setText('collection-editor-label','Añadir nuevo libro');
+  }
+  function editCollection(slug){
+    const c=allCollections().find(x=>x.slug===slug);if(!c)return;
+    clearCollectionForm();state.editingCollection=slug;
+    const form=el('collection-form');
+    for(const k of ['name','description','accent','display_order'])form.elements[k].value=c[k]??'';
+    form.elements.slug.value=c.slug;form.elements.slug.readOnly=true;
+    form.elements.is_visible.checked=c.is_visible!==false;
+    setText('collection-editor-label',`Editar · ${c.name}`);
+    el('collection-editor').open=true;
+    el('collection-editor').scrollIntoView({behavior:'smooth',block:'nearest'});
+  }
+  function renderCollectionManager(){
+    const target=el('collection-manager-list');if(!target)return;
+    if(!state.collectionsReady){setText('collection-manager-status','Falta actualizar Supabase para habilitar los libros dinámicos');target.innerHTML=state.collectionsError?`<p class="fine-copy">${encode(state.collectionsError)}</p>`:'';return}
+    setText('collection-manager-status',`${state.allCollections.length} libros registrados · Los libros ocultos conservan sus escritos`);
+    target.innerHTML=state.allCollections.map(c=>`<div class="collection-manager-item"><span class="collection-manager-swatch" style="background:${encode(c.accent)}"></span><div><strong>${encode(c.name)}</strong><small>${encode(c.slug)} · Orden ${number(c.display_order)}${c.is_visible===false?' · OCULTO':''}</small></div><button type="button" class="outline-btn" data-edit-collection="${encode(c.slug)}">EDITAR</button></div>`).join('');
+  }
+  async function uploadCollectionImage(file,slug,kind){
+    if(!file)return '';
+    const extension={'image/png':'png','image/webp':'webp','image/jpeg':'jpg'}[file.type];
+    if(!extension)throw new Error('Las imágenes deben ser PNG, WebP o JPG');
+    if(file.size>5*1024*1024)throw new Error('Cada imagen debe pesar como máximo 5 MB');
+    const path=`collections/${slug}/${kind}-${crypto.randomUUID()}.${extension}`;
+    const {error}=await client.storage.from(BUCKET).upload(path,file,{cacheControl:'3600',contentType:file.type,upsert:false});
+    if(error)throw error;
+    const {data}=client.storage.from(BUCKET).getPublicUrl(path);
+    if(!data?.publicUrl)throw new Error('No se obtuvo la URL de la imagen');
+    return data.publicUrl;
+  }
+  async function saveCollection(ev){
+    ev.preventDefault();if(!client||!adminIsAuthorized())return toast('Sesión no autorizada',true);
+    if(!state.collectionsReady)return toast('Primero ejecuta la actualización SQL de colecciones',true);
+    const form=el('collection-form'),fd=new FormData(form);
+    const slug=state.editingCollection||String(fd.get('slug')||'').trim().toLowerCase();
+    const name=String(fd.get('name')||'').trim(),description=String(fd.get('description')||'').trim();
+    const accent=String(fd.get('accent')||'#334438');
+    const display_order=Number(fd.get('display_order'));
+    if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||!name||!description||!/^#[0-9a-fA-F]{6}$/.test(accent)||!Number.isInteger(display_order)||display_order<1)return toast('Revisa nombre, identificador, color y orden',true);
+    if(!state.editingCollection&&allCollections().some(c=>c.slug===slug))return toast('Este identificador ya está utilizado',true);
+    const previous=allCollections().find(c=>c.slug===slug);
+    const spineFile=form.elements.spine_file.files[0],bannerFile=form.elements.banner_file.files[0];
+    if(!previous&&(!spineFile||!bannerFile))return toast('Para el nuevo libro, selecciona lomo y portada',true);
+    const is_visible=form.elements.is_visible.checked;
+    if(previous&&previous.is_visible!==false&&!is_visible&&COLS.length===1)return toast('La biblioteca necesita al menos un libro visible',true);
+    if(previous&&previous.is_visible!==false&&!is_visible&&state.adminRows.some(r=>r.collection_slug===slug)&&!confirm('Ocultarás un libro que ya contiene escritos. Permanecerán guardados, pero dejarán de mostrarse al público. ¿Continuar?'))return;
+    const button=el('collection-save');button.disabled=true;
+    try{
+      const spine_url=spineFile?await uploadCollectionImage(spineFile,slug,'spine'):previous?.spine_url||null;
+      const banner_url=bannerFile?await uploadCollectionImage(bannerFile,slug,'banner'):previous?.banner_url||null;
+      const payload={name,description,accent,display_order,is_visible,spine_url,banner_url};
+      const request=previous?client.from('collections').update(payload).eq('slug',slug):client.from('collections').insert([{slug,...payload}]);
+      const {data,error}=await request.select('slug');
+      if(error)throw error;if(!data?.length)throw new Error('Supabase no confirmó la colección');
+      await loadCollections();clearCollectionForm();el('collection-editor').open=false;
+      toast(previous?'Colección actualizada':'Nuevo libro incorporado');
+    }catch(err){toast('No se pudo guardar el libro: '+String(err.message||err),true);console.error(err)}finally{button.disabled=false}
+  }
+
   function renderHome(){
+    if(!COLS.length){setText('home-title','Sin colecciones visibles');setText('home-description','Puedes crear o volver a mostrar un libro desde Administrador');el('open-collection').disabled=true;return}
+    el('open-collection').disabled=false;
     const c=collection();const rows=currentRows();
     setText('home-number',`COLECCIÓN N.º ${c.number}`);
     setText('home-title',c.name);
     setText('home-description',c.description);
     el('home-accent').style.background=c.accent;
-    setText('selected-index',`${c.number} / 004`);
+    setText('selected-index',`${c.number} / ${String(COLS.length).padStart(3,'0')}`);
     setText('stat-writings',state.publicLoaded?number(rows.length):'—');
     setText('stat-points',state.publicLoaded?number(total(rows,'points')):'—');
     setText('stat-words',state.publicLoaded?number(total(rows,'word_count')):'—');
@@ -96,16 +212,17 @@
     if(query.get('admin')==='1'){navigate('admin',{push,scroll:false});return}
     if(slug&&COLS.some(c=>c.slug===slug)){
       state.selected=slug;
-      const t=query.get('vista');state.tab=['catalogo','cronologia','reporte'].includes(t)?t:'catalogo';
+      const t=query.get('vista');state.tab=['catalogo','cronologia'].includes(t)?t:'catalogo';
       navigate('collection',{push,scroll:false});return;
     }
     navigate('home',{push,scroll:false});
   }
 
   function renderCollection(){
+    if(!COLS.length){navigate('home',{push:false});return}
     const c=collection();const rows=currentRows();
     el('collection-banner').style.background=c.accent;
-    el('collection-banner-img').src=ASSETS+c.banner;
+    el('collection-banner-img').src=assetURL(c.banner);
     el('collection-banner-img').alt=`Portada de ${c.name}`;
     setText('collection-overline',`COLECCIÓN N.º ${c.number} · PERSONAL LIBRARY`);
     setText('collection-title',c.name);
@@ -120,7 +237,7 @@
     const months=monthChoices();
     if(!state.month || !months.includes(state.month))state.month=months[0];
     const choices=months.map(m=>`<option value="${encode(m)}">${encode(monthTitle(m))}</option>`).join('');
-    for(const id of ['catalog-month','report-month']){el(id).innerHTML=choices;el(id).value=state.month}
+    el('catalog-month').innerHTML=choices;el('catalog-month').value=state.month
     el('timeline-month').innerHTML='<option value="all">Todas las fechas</option>'+choices;
     if(!el('timeline-month').dataset.chosen)el('timeline-month').value='all';
     else if(el('timeline-month').dataset.chosen==='all')el('timeline-month').value='all';
@@ -133,11 +250,10 @@
       const on=btn.dataset.tab===state.tab;
       btn.classList.toggle('is-active',on);btn.setAttribute('aria-selected',String(on));
     });
-    ['catalogo','cronologia','reporte'].forEach(t=>show('view-'+t,t===state.tab));
-    setText('section-title',{catalogo:'Catálogo',cronologia:'Cronología',reporte:'Reporte mensual'}[state.tab]);
+    ['catalogo','cronologia'].forEach(t=>show('view-'+t,t===state.tab));
+    setText('section-title',{catalogo:'Catálogo',cronologia:'Cronología'}[state.tab]);
     if(state.tab==='catalogo')renderCatalog();
     if(state.tab==='cronologia')renderTimeline();
-    if(state.tab==='reporte')renderReport();
   }
 
   const entryFacts = r => `
@@ -155,7 +271,7 @@
     : '<span class="no-link">Enlace de Facebook pendiente</span>';
   function detailsHTML(r){
     const summary=r.summary&&r.summary.trim()?encode(r.summary).replace(/\n/g,'<br>'):'El resumen de este escrito todavía no se ha añadido';
-    return `<div class="entry-details"><h3>Resumen del escrito</h3><p>${summary}</p>${entryFacts(r)}<div class="entry-actions">${linkButton(r)}<button type="button" class="outline-btn" data-print-record="${encode(r.id)}">IMPRIMIR FICHA</button></div></div>`;
+    return `<div class="entry-details"><h3>Resumen del escrito</h3><p>${summary}</p>${entryFacts(r)}<div class="entry-actions">${linkButton(r)}</div></div>`;
   }
   function renderCatalog(){
     if(!state.publicLoaded){el('catalog-list').innerHTML=`<p class="empty-message">${encode(state.loadError||'Consultando el catálogo')}</p>`;return}
@@ -178,32 +294,6 @@
       const items=rows.filter(r=>r.activity_date===day).map(r=>`<button type="button" class="timeline-entry" data-time-entry="${encode(r.id)}"><strong>${encode(r.title)}</strong><small>${encode(r.category)} · ${number(r.points)} puntos · ${encode(r.registration_number||'Sin número')}</small></button>${state.timelineExpanded===r.id?`<div class="timeline-expand"><p>${r.summary?encode(r.summary).replace(/\n/g,'<br>'):'Resumen pendiente'}</p>${linkButton(r)}<p>${entryFacts(r)}</p></div>`:''}`).join('');
       return `<div class="timeline-day"><div class="timeline-date">${encode(formatDate(day))}</div><div class="timeline-day-body">${items}</div></div>`;
     }).join('');
-  }
-
-  const reportRows=()=>currentRows().filter(r=>monthKey(r.activity_date)===state.month).sort((a,b)=>String(a.activity_date).localeCompare(String(b.activity_date)));
-  const chunks=(items,size)=>items.length?Array.from({length:Math.ceil(items.length/size)},(_,i)=>items.slice(i*size,i*size+size)):[[]];
-  function reportContent(rows,month,part,page,totalPages,record=false){
-    const c=collection();const headline=record?'FICHA BIBLIOGRÁFICA':'REPORTE MENSUAL DE ACTIVIDADES';
-    const words=total(rows,'word_count');const points=total(rows,'points');
-    const tableRows=part.map(r=>`<tr><td>${encode(formatDate(r.activity_date))}</td><td>${encode(r.title)}${r.registration_number?' <small>('+encode(r.registration_number)+')</small>':''}</td><td>${encode(r.category)}</td><td>${number(r.points)}</td></tr>`).join('');
-    return `<div class="report-contents"><h3>${headline}</h3><p class="report-month">${encode(monthTitle(month))} · ${encode(c.name)}</p><div class="report-summary"><div><span>Escritos</span><strong>${rows.length}</strong></div><div><span>Puntos</span><strong>${number(points)}</strong></div><div><span>Palabras</span><strong>${number(words)}</strong></div></div><table class="report-table"><thead><tr><th>Fecha</th><th>Actividad</th><th>Tipo</th><th>Puntos</th></tr></thead><tbody>${tableRows||'<tr><td colspan="4">No hay actividades publicadas en este mes</td></tr>'}</tbody></table><div class="report-stamp">ARCHIVO PERSONAL · EVREN SEONWOO<br>Emitido ${encode(new Intl.DateTimeFormat('es-GT',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Guatemala'}).format(new Date()))}<br>Página ${page} de ${totalPages}</div></div>`;
-  }
-  function renderReport(){
-    const c=collection();const all=reportRows();const part=all.slice(0,9);
-    el('report-preview').innerHTML=`<div class="report-sheet"><img src="${ASSETS+c.letterhead}" alt="Membrete original de ${encode(c.name)}">${reportContent(all,state.month,part,1,Math.max(1,Math.ceil(all.length/9)))}</div>`;
-  }
-  function printMonthly(){
-    const c=collection();const rows=reportRows();const pages=chunks(rows,9);
-    el('print-root').innerHTML=pages.map((part,i)=>`<div class="print-page"><img src="${ASSETS+c.letterhead}" alt="">${reportContent(rows,state.month,part,i+1,pages.length)}</div>`).join('');
-    // Load artwork before printing for reliable PDFs
-    Promise.all(Array.from(el('print-root').querySelectorAll('img')).map(img=>img.decode?.().catch(()=>{}) || Promise.resolve())).then(()=>setTimeout(()=>window.print(),80));
-  }
-  function printRecord(id){
-    const r=state.publicRows.find(x=>x.id===id&&x.collection_slug===state.selected);if(!r)return;
-    const c=collection();const summary=r.summary?encode(r.summary).replace(/\n/g,'<br>'):'Resumen aún no registrado';
-    const date=new Intl.DateTimeFormat('es-GT',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Guatemala'}).format(new Date());
-    el('print-root').innerHTML=`<div class="print-page"><img src="${ASSETS+c.letterhead}" alt=""><div class="report-contents"><h3>FICHA BIBLIOGRÁFICA</h3><p class="report-month">${encode(c.name)} · ${encode(formatDate(r.activity_date))}</p><div class="report-summary"><div><span>Registro</span><strong style="font-size:13px">${encode(r.registration_number||'—')}</strong></div><div><span>Clasificación</span><strong style="font-size:13px">${encode(r.category)}</strong></div><div><span>Puntos</span><strong>${number(r.points)}</strong></div></div><h3 style="font-size:19px;text-align:left;margin:20px 0 12px">${encode(r.title)}</h3><p style="line-height:1.6">${summary}</p><p style="margin-top:20px">Autoría: ${encode(r.authors||'Evren Seonwoo')}<br>Modalidad: ${encode(r.modality||'Individual')}<br>Palabras: ${r.word_count==null?'Sin registrar':number(r.word_count)}</p><div class="report-stamp">ARCHIVO PERSONAL · EVREN SEONWOO<br>Emitido ${encode(date)}</div></div></div>`;
-    Promise.all(Array.from(el('print-root').querySelectorAll('img')).map(img=>img.decode?.().catch(()=>{}) || Promise.resolve())).then(()=>setTimeout(()=>window.print(),80));
   }
 
   async function loadPublic(){
@@ -255,7 +345,7 @@
   function renderAdmin(){
     show('login-panel',!adminIsAuthorized());show('admin-panel',!!adminIsAuthorized());
     if(state.user&&!adminIsAuthorized())toast('Esta cuenta no está autorizada como administradora de Evren',true);
-    if(adminIsAuthorized()){setText('admin-identity',state.user.email||'Sesión de administración');renderAdminList()}
+    if(adminIsAuthorized()){setText('admin-identity',state.user.email||'Sesión de administración');renderAdminList();renderCollectionManager()}
   }
   function renderAdminList(){
     if(!el('admin-list')||!adminIsAuthorized())return;
@@ -263,7 +353,7 @@
     const rows=state.adminRows.filter(r=>filter==='Todas'||r.collection_slug===filter).sort(byDate);
     if(!state.adminLoaded){el('admin-list').innerHTML='<p class="empty-message">Consultando el registro privado</p>';return}
     if(!rows.length){el('admin-list').innerHTML='<p class="empty-message">No hay registros para mostrar</p>';return}
-    el('admin-list').innerHTML=rows.map(r=>`<div class="admin-item"><strong>${encode(r.title)} <span class="status-tag ${r.is_published?'published':''}">${r.is_published?'PUBLICADO':'BORRADOR'}</span></strong><p class="fine-copy">${encode(COLS.find(c=>c.slug===r.collection_slug)?.name||r.collection_slug)} · ${encode(formatDate(r.activity_date))} · ${number(r.points)} puntos</p><div class="admin-item-actions"><button type="button" data-edit="${encode(r.id)}">EDITAR</button><button type="button" data-delete="${encode(r.id)}">ELIMINAR</button></div></div>`).join('');
+    el('admin-list').innerHTML=rows.map(r=>`<div class="admin-item"><strong>${encode(r.title)} <span class="status-tag ${r.is_published?'published':''}">${r.is_published?'PUBLICADO':'BORRADOR'}</span></strong><p class="fine-copy">${encode(collectionName(r.collection_slug))} · ${encode(formatDate(r.activity_date))} · ${number(r.points)} puntos</p><div class="admin-item-actions"><button type="button" data-edit="${encode(r.id)}">EDITAR</button><button type="button" data-delete="${encode(r.id)}">ELIMINAR</button></div></div>`).join('');
   }
   function clearForm(){
     state.editing=null;el('activity-form').reset();el('activity-form').elements.authors.value='Evren Seonwoo';el('activity-form').elements.points.value='0';el('activity-form').elements.activity_date.value=new Date().toLocaleDateString('en-CA',{timeZone:'America/Guatemala'});
@@ -324,6 +414,8 @@
   // No altera la biblioteca pública hasta que se publiquen las actividades.
   // Los registros existentes nunca se sobrescriben automáticamente.
   const excelState={rows:[],filename:'',mainMonth:null};
+  const excelPublicationMode=()=>el('excel-publication-mode').value;
+  const excelPublicValue=row=>excelPublicationMode()==='public'||(excelPublicationMode()==='mixed'&&!!row.publishSelected);
   const excelHeader=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
   const excelAliases={
     row_number:['no','numero','numerodefila'],
@@ -373,7 +465,7 @@
   const normalizeExcelCollection=value=>{
     const s=String(value??'').trim();
     if(!s)return el('excel-collection').value;
-    const match=COLS.find(c=>excelHeader(c.slug)===excelHeader(s)||excelHeader(c.name)===excelHeader(s));
+    const match=allCollections().find(c=>excelHeader(c.slug)===excelHeader(s)||excelHeader(c.name)===excelHeader(s));
     return match?.slug||'';
   };
   const normalizeExcelShared=value=>{
@@ -439,15 +531,17 @@
     const skipped=rows.filter(r=>r.action==='skip').length;
     const errors=rows.filter(r=>r.errors.length).length;
     const warnings=rows.filter(r=>r.warnings.length).length;
-    el('excel-summary').innerHTML=`<strong>${encode(excelState.filename)}</strong> · ${number(rows.length)} actividades · <b>${number(newCount)} nuevas</b> · <b>${number(fillCount)} para completar</b> · ${number(skipped)} omitidas · ${number(errors)} errores${warnings?` · ${number(warnings)} avisos`:''}<br><span>Los nuevos registros se guardan como BORRADORES. Los existentes mantienen su estado público/privado. La columna «No.» se usa solo como referencia de Excel.</span>`;
-    el('excel-preview').innerHTML=`<table class="excel-table"><thead><tr><th>INCLUIR</th><th>No.</th><th>COLECCIÓN</th><th>ESCRITO</th><th>RESUMEN</th><th>FACEBOOK</th><th>FECHA (EDITABLE)</th><th>CLASE / REGISTRO</th><th>PUNTOS</th><th>ESTADO</th></tr></thead><tbody>${rows.map((r,i)=>{
+    const publishedCount=chosen.filter(r=>r.action==='insert'&&excelPublicValue(r)).length;
+    const draftCount=newCount-publishedCount;
+    el('excel-summary').innerHTML=`<strong>${encode(excelState.filename)}</strong> · ${number(rows.length)} actividades · <b>${number(newCount)} nuevas</b> · <b>${number(fillCount)} para completar</b> · ${number(skipped)} omitidas · ${number(errors)} errores${warnings?` · ${number(warnings)} avisos`:''}<br><span>${number(draftCount)} nuevas como borrador · ${number(publishedCount)} nuevas publicadas · Los registros existentes conservan siempre su estado. La columna «No.» es solo una referencia de Excel.</span>`;
+    el('excel-preview').innerHTML=`<table class="excel-table"><thead><tr><th>INCLUIR</th><th>PUBLICACIÓN</th><th>No.</th><th>COLECCIÓN</th><th>ESCRITO</th><th>RESUMEN</th><th>FACEBOOK</th><th>FECHA (EDITABLE)</th><th>CLASE / REGISTRO</th><th>PUNTOS</th><th>ESTADO</th></tr></thead><tbody>${rows.map((r,i)=>{
       const p=r.payload;
       const status=r.errors.length?r.errors.join(' · '):r.duplicateInFile?'Duplicado dentro del Excel':r.action==='skip'?(r.existing?'Ya existe, sin cambios':'Omitida'):r.action==='fill'?`Completar ${Object.keys(r.fieldsToFill).join(', ')}`:r.warnings.length?r.warnings.join(' · '):'Nueva · lista';
       const summary=p.summary?`${p.summary.slice(0,95)}${p.summary.length>95?'…':''}`:'Sin resumen';
-      return `<tr class="${r.errors.length||r.action==='skip'?'excel-row-issue':r.warnings.length?'excel-row-warn':''}"><td><input type="checkbox" data-excel-check="${i}" ${r.selected?'checked':''} ${r.action==='skip'||r.errors.length?'disabled':''} aria-label="Incluir fila ${r.sourceRow}"></td><td>${encode(r.sourceNumber??r.sourceRow)}</td><td>${encode(COLS.find(c=>c.slug===p.collection_slug)?.name||'Desconocida')}</td><td class="excel-title">${encode(p.title||'Sin título')}</td><td class="excel-brief">${encode(summary)}</td><td>${p.writing_url?'Sí':'—'}</td><td><input type="date" class="excel-date" data-excel-date="${i}" value="${encode(p.activity_date)}" aria-label="Fecha de fila ${r.sourceRow}"></td><td>${encode(p.category)}<br><small>${encode(p.registration_number||'Sin número')}</small></td><td>${number(p.points)}</td><td class="excel-status">${encode(status)}${r.warnings.length&&r.action!=='skip'?`<br>${encode(r.warnings.join(' · '))}`:''}</td></tr>`;
+      return `<tr class="${r.errors.length||r.action==='skip'?'excel-row-issue':r.warnings.length?'excel-row-warn':''}"><td><input type="checkbox" data-excel-check="${i}" ${r.selected?'checked':''} ${r.action==='skip'||r.errors.length?'disabled':''} aria-label="Incluir fila ${r.sourceRow}"></td><td>${r.action==='insert'&&excelPublicationMode()==='mixed'?`<select data-excel-publish="${i}" aria-label="Publicación fila ${r.sourceRow}"><option value="draft" ${!r.publishSelected?'selected':''}>Borrador</option><option value="public" ${r.publishSelected?'selected':''}>Publicar</option></select>`:r.action==='fill'?'Conservar':r.action==='insert'?(excelPublicValue(r)?'Publicar':'Borrador'):'—'}</td><td>${encode(r.sourceNumber??r.sourceRow)}</td><td>${encode(allCollections().find(c=>c.slug===p.collection_slug)?.name||'Desconocida')}</td><td class="excel-title">${encode(p.title||'Sin título')}</td><td class="excel-brief">${encode(summary)}</td><td>${p.writing_url?'Sí':'—'}</td><td><input type="date" class="excel-date" data-excel-date="${i}" value="${encode(p.activity_date)}" aria-label="Fecha de fila ${r.sourceRow}"></td><td>${encode(p.category)}<br><small>${encode(p.registration_number||'Sin número')}</small></td><td>${number(p.points)}</td><td class="excel-status">${encode(status)}${r.warnings.length&&r.action!=='skip'?`<br>${encode(r.warnings.join(' · '))}`:''}</td></tr>`;
     }).join('')}</tbody></table>`;
     const btn=el('excel-confirm');btn.disabled=!chosen.length;
-    btn.textContent=`CONFIRMAR: ${newCount} NUEVOS + ${fillCount} ACTUALIZACIONES`;
+    btn.textContent=`GUARDAR: ${draftCount} BORRADORES + ${publishedCount} PUBLICADOS${fillCount?' + '+fillCount+' COMPLETADOS':''}`;
   }
   async function excelAnalyze(){
     if(!client||!adminIsAuthorized()){toast('Inicia sesión como administradora',true);return}
@@ -488,7 +582,7 @@
           registration_number:txt('registration_number')||null,
           collaborators:txt('collaborators')||null,hashtag:txt('hashtag')||null,
           shared_status:normalizeExcelShared(v('shared_status')),is_published:false};
-        rows.push({sourceRow:i+1,sourceNumber:v('row_number')??i,payload:p,selected:false,initialized:false,errors:[],warnings:[],action:'skip'});
+        rows.push({sourceRow:i+1,sourceNumber:v('row_number')??i,payload:p,selected:false,publishSelected:false,initialized:false,errors:[],warnings:[],action:'skip'});
         if(rows.length>2000)throw new Error('Máximo 2000 actividades por archivo');
       }
       if(!rows.length)throw new Error('No hay filas con datos');
@@ -508,7 +602,9 @@
     const fresh=chosen.filter(r=>r.action==='insert');
     const updates=chosen.filter(r=>r.action==='fill');
     if(!chosen.length){toast('No hay filas seleccionadas',true);return}
-    const message=`¿Guardar ${fresh.length} actividades NUEVAS como borradores y COMPLETAR ${updates.length} actividades que ya existen? Las actividades existentes conservarán su estado de publicación, título, fecha y puntos`;
+    const publicCount=fresh.filter(excelPublicValue).length;
+    const draftCount=fresh.length-publicCount;
+    const message=`Vas a importar ${draftCount} actividades como BORRADORES y PUBLICAR inmediatamente ${publicCount} actividades. También completarás ${updates.length} registros existentes sin cambiar su publicación, título, fecha ni puntos. ¿Confirmas?`;
     if(!window.confirm(message))return;
     const btn=el('excel-confirm');btn.disabled=true;el('excel-analyze').disabled=true;
     let made=0,filled=0;
@@ -516,7 +612,7 @@
       for(let i=0;i<fresh.length;i+=20){
         const batch=fresh.slice(i,i+20);
         btn.textContent=`GUARDANDO ${made} DE ${fresh.length}`;
-        const {data,error}=await client.from('activities').insert(batch.map(r=>r.payload)).select('id');
+        const {data,error}=await client.from('activities').insert(batch.map(r=>({...r.payload,is_published:excelPublicValue(r)}))).select('id');
         if(error)throw error;
         if((data||[]).length!==batch.length)throw new Error('Supabase no confirmó todas las filas nuevas');
         made+=batch.length;
@@ -529,7 +625,7 @@
         if(!data?.length)throw new Error('No se confirmó una actualización en Supabase');
         filled++;
       }
-      toast(`Se guardaron ${made} borradores y se completaron ${filled} actividades existentes`);
+      toast(`Se importaron ${made} actividades (${publicCount} publicadas) y se completaron ${filled} existentes`);
       excelCancel();await loadAdmin();await loadPublic();
     }catch(err){
       await loadAdmin();excelRender();
@@ -540,7 +636,7 @@
 
   function wire(){
     document.querySelectorAll('[data-home]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();navigate('home')}));
-    document.querySelectorAll('.spine-button').forEach(b=>b.addEventListener('click',()=>choose(b.dataset.collection)));
+    document.querySelector('.spine-row').addEventListener('click',e=>{const b=e.target.closest('[data-collection]');if(b)choose(b.dataset.collection)});
     el('open-collection').addEventListener('click',()=>navigate('collection'));
     el('back-library').addEventListener('click',()=>navigate('home'));
     el('nav-admin').addEventListener('click',()=>navigate('admin'));
@@ -549,12 +645,9 @@
     el('catalog-month').addEventListener('change',e=>{state.month=e.target.value;state.expanded=null;renderCatalog()});
     el('catalog-category').addEventListener('change',e=>{state.category=e.target.value;state.expanded=null;renderCatalog()});
     el('timeline-month').addEventListener('change',e=>{e.target.dataset.chosen=e.target.value;state.timelineExpanded=null;renderTimeline()});
-    el('report-month').addEventListener('change',e=>{state.month=e.target.value;renderReport()});
-    el('print-report').addEventListener('click',printMonthly);
     el('catalog-list').addEventListener('click',e=>{
-      const row=e.target.closest('[data-open-entry]');const pr=e.target.closest('[data-print-record]');
+      const row=e.target.closest('[data-open-entry]');
       if(row){state.expanded=state.expanded===row.dataset.openEntry?null:row.dataset.openEntry;renderCatalog()}
-      if(pr)printRecord(pr.dataset.printRecord);
     });
     el('timeline-list').addEventListener('click',e=>{
       const row=e.target.closest('[data-time-entry]');
@@ -589,11 +682,17 @@
       if(edit)editRecord(edit.dataset.edit);if(del)deleteRecord(del.dataset.delete);
     });
     el('activity-form').addEventListener('submit',saveRecord);
+    el('collection-form').addEventListener('submit',saveCollection);
+    el('collection-new').addEventListener('click',()=>{clearCollectionForm();el('collection-editor').open=true;el('collection-editor').scrollIntoView({behavior:'smooth',block:'nearest'})});
+    el('collection-cancel').addEventListener('click',()=>{clearCollectionForm();el('collection-editor').open=false});
+    el('collection-manager-list').addEventListener('click',e=>{const b=e.target.closest('[data-edit-collection]');if(b)editCollection(b.dataset.editCollection)});
+    el('excel-publication-mode').addEventListener('change',()=>{if(excelState.rows.length)excelRender()});
     el('excel-existing-mode').addEventListener('change',()=>{excelState.rows.forEach(r=>r.initialized=false);if(excelState.rows.length)excelRender()});
     el('excel-analyze').addEventListener('click',excelAnalyze);
     el('excel-cancel').addEventListener('click',excelCancel);
     el('excel-confirm').addEventListener('click',excelConfirm);
     el('excel-preview').addEventListener('change',e=>{
+      if(e.target.matches('[data-excel-publish]')){const row=excelState.rows[Number(e.target.dataset.excelPublish)];if(row){row.publishSelected=e.target.value==='public';excelRender()}return}
       if(e.target.matches('[data-excel-date]')){
         const row=excelState.rows[Number(e.target.dataset.excelDate)];
         if(!row)return;
@@ -608,7 +707,6 @@
       }
     });
     window.addEventListener('popstate',()=>applyURL({push:false}));
-    window.addEventListener('afterprint',()=>{el('print-root').innerHTML=''});
   }
 
   async function boot(){
@@ -628,6 +726,8 @@
           if(session?.user){state.user=session.user;if(state.page==='admin')renderAdmin();}
         }
       });
+      await loadCollections();
+      applyURL({push:false});
       await loadPublic();
       await verifySession();
     }catch(err){console.error(err);toast('No se pudo conectar a Supabase: '+String(err.message||err),true)}
